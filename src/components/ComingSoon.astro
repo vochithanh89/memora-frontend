@@ -1,0 +1,11 @@
+---
+interface Props {
+  feature: string
+}
+
+const { feature } = Astro.props
+---
+
+<div class="text-muted-foreground rounded-xl border border-dashed p-10 text-center text-sm">
+  Chức năng đang được xây dựng ({feature}).
+</div>

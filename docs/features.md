@@ -1,0 +1,124 @@
+# Memora Frontend — Lộ trình chức năng
+
+Các chức năng F0–F10 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
+
+## Thứ tự
+
+```
+F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card ─► F5 Học + Review today ─► F6 AI ─► F7 (chỉ API) ─► F9 Dashboard ─► F10 Hoàn thiện
+```
+
+**F5 lên production ngày 18/10** để người dùng thử bắt đầu học thật, lấy dữ liệu cho mô hình HLR phía API.
+
+---
+
+## F0 — Nền tảng
+
+- **Scaffold:** `npm create astro@latest`, sau đó `astro add cloudflare react tailwind`. Bật TypeScript strict, cài ESLint + Prettier.
+- **Giao diện:** đưa design tokens từ Figma vào Tailwind; dựng `AppLayout` và `AuthLayout`; tạo sẵn các route rỗng.
+- **Gọi API:**
+  - `src/pages/api/[...path].ts` proxy sang API worker qua Service Binding `API`.
+  - Khi dev local, proxy tới `API_DEV_URL` (mặc định `http://localhost:8787`).
+  - `src/lib/api.ts`: wrapper `fetch` xử lý lỗi chung.
+- **CI/CD:**
+  - PR: lint, `astro check`, test.
+  - Merge vào `main`: deploy staging.
+  - Tag `v*`: deploy production.
+
+**Hoàn thành khi:** trang staging gọi được `/api/v1/health`.
+
+## F1 — Xác thực
+
+- **Form:** `LoginForm` và `RegisterForm` dùng zod để validate, hiển thị lỗi trả về từ API.
+- **`src/middleware.ts`:** gọi `/v1/me`, gán `Astro.locals.user`, chuyển về `/login` nếu chưa đăng nhập. Chỉ `/`, `/login`, `/register` không cần đăng nhập.
+- **`lib/api.ts`:** khi gặp 401 thì gọi `/auth/refresh` rồi thử lại request **1 lần**.
+- **Token:** JS không bao giờ đọc token. Token nằm trong cookie `httpOnly` do API đặt.
+
+**Hoàn thành khi:**
+
+- Reload trang vẫn giữ phiên.
+- Sau 15 phút vẫn dùng tiếp được (token tự làm mới).
+- Đã đăng xuất thì bấm back không vào lại được.
+
+## F2 — Hồ sơ
+
+- Trang `profile.astro` có:
+  - Sửa tên, trình độ, số thẻ mới mỗi ngày, timezone. Timezone mặc định lấy từ `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+  - Đổi mật khẩu.
+  - Đăng xuất.
+
+## F3 — Deck
+
+- **`decks/index.astro`:** render SSR. Search và phân trang qua query string `?q=&page=`, không cần island.
+- **Form:** tạo / sửa deck; xác nhận trước khi xóa; có trạng thái rỗng khi chưa có deck.
+
+## F4 — Card
+
+- **`CardTable` (island):**
+  - Inline edit: Enter để lưu, Esc để hủy.
+  - Thêm dòng mới, xóa thẻ.
+  - Hiển thị các từ bị trùng mà API trả về.
+- **`CardImport`:**
+  - Chọn file CSV hoặc dán text.
+  - Xem trước, hiện lỗi theo từng dòng.
+  - Xác nhận để import.
+
+## F5 — Chế độ học + Review today
+
+- **`FlashcardSession` (island):**
+  - Lật thẻ bằng CSS 3D.
+  - Phím tắt: Space để lật, ← / → để chuyển thẻ.
+  - Xáo trộn thẻ.
+  - Hai nút "Đã nhớ" / "Chưa nhớ".
+- **Gửi kết quả:**
+  - Đo `responseMs` từ lúc lật thẻ đến lúc bấm nút.
+  - Gửi `POST /reviews` kèm `clientReviewId` (uuid) để chống ghi trùng.
+  - Khóa nút trong lúc đang gửi.
+- **Màn kết thúc phiên:** thống kê số thẻ nhớ / chưa nhớ, có nút học lại các thẻ chưa nhớ.
+- **Phát âm:** `lib/tts.ts` dùng `speechSynthesis`, chọn giọng theo `deck.language`.
+- **Review today:** `review.astro` dùng lại `FlashcardSession` với nguồn thẻ từ `GET /reviews/due`.
+- **Nhắc ôn tập:** badge số thẻ đến hạn ở sidebar (`stores/dueCount`, cập nhật sau mỗi lượt ôn) và banner nhắc ôn tập.
+- **Test:** E2E bằng Playwright cho cả phiên học.
+
+**Hoàn thành khi:** học xong một deck thì thẻ biến mất khỏi Review today. Sau đó **deploy production**.
+
+## F6 — AI sinh nội dung
+
+- **Nút "Điền bằng AI"** trong form thẻ: điền kết quả vào các ô, user được sửa lại trước khi lưu.
+- **Trang `decks/from-text.astro` + `TextToDeck`:**
+  - Dán văn bản (giới hạn ~5.000 ký tự) và chọn trình độ.
+  - Tick chọn từ trong danh sách xem trước, sửa nội dung.
+  - Lưu thành deck mới.
+- **Trạng thái:** hiển thị đang tải (LLM có thể mất vài giây), lỗi, và số lượt AI còn lại. Khi API trả 429 thì báo đã hết lượt.
+
+## F7 — Adaptive SRS
+
+- Không có việc frontend riêng. Tận dụng tuần này để dựng khung Dashboard bằng dữ liệu giả.
+
+## F9 — Dashboard
+
+- **Ô số liệu** (từ đã học, tỉ lệ ghi nhớ, streak): render SSR.
+- **`ProgressCharts`** (`client:visible`): số lượt ôn theo ngày, tỉ lệ nhớ theo thời gian, đường cong quên.
+- **Cột "Khả năng nhớ" (%):** hiển thị trong `CardTable` và trên màn học.
+
+## F10 — Hoàn thiện
+
+- **Responsive:** tối ưu cho mobile / tablet; màn học hỗ trợ vuốt.
+- **Giảm JS:** island nào không cần tải ngay thì đổi sang `client:visible` / `client:idle`.
+- **Bảo mật:** thêm header CSP.
+- **Deploy:** gắn custom domain; kiểm tra Service Binding trên production; toàn bộ E2E phải xanh mới được deploy.
+
+---
+
+## Lịch (phần Frontend)
+
+| Tuần          | Chức năng  | Frontend                                | QA                                           |
+| ------------- | ---------- | --------------------------------------- | -------------------------------------------- |
+| 26/09 – 04/10 | F0, F1, F2 | Scaffold, layout, proxy, auth UI, hồ sơ | Test luồng đăng nhập                         |
+| 05/10 – 11/10 | F3, F4     | Grid deck, `CardTable`, import          | Test CRUD trên UI                            |
+| 12/10 – 18/10 | F5         | `FlashcardSession`, Review today, TTS   | E2E Playwright; **mời người dùng thử 18/10** |
+| 19/10 – 25/10 | F6         | UI autofill, text-to-deck               | Test các trạng thái lỗi / hết quota          |
+| 26/10 – 01/11 | F7         | Khung Dashboard (dữ liệu giả)           | —                                            |
+| 02/11 – 08/11 | F9         | Dashboard thật, "khả năng nhớ"          | Đối chiếu số liệu                            |
+| 09/11 – 15/11 | F10        | Responsive, giảm JS, deploy             | Test tổng thể                                |

@@ -1,0 +1,4 @@
+# Chép thành .dev.vars (đã gitignore). `astro dev` đọc file này.
+APP_ENV=development
+# Khi dev local, proxy /api/* gọi thẳng tới `wrangler dev` của memora-api thay vì Service Binding.
+API_DEV_URL=http://localhost:8787

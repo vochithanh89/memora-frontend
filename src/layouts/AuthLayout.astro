@@ -1,0 +1,21 @@
+---
+import BaseLayout from './BaseLayout.astro'
+
+interface Props {
+  title: string
+}
+
+const { title } = Astro.props
+---
+
+<BaseLayout title={title}>
+  <main class="bg-muted/40 flex min-h-dvh flex-col items-center justify-center gap-6 p-4">
+    <a href="/" class="flex items-center gap-2 text-xl font-semibold">
+      <img src="/logo.png" alt="" class="size-9" />
+      Memora
+    </a>
+    <div class="w-full max-w-sm">
+      <slot />
+    </div>
+  </main>
+</BaseLayout>
