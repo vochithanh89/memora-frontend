@@ -1,15 +1,17 @@
 # Memora Frontend — Lộ trình chức năng
 
-Các chức năng F0–F10 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Các chức năng F0–F11 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
 ## Thứ tự
 
 ```
-F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card ─► F5 Học + Review today ─► F6 AI ─► F7 (chỉ API) ─► F9 Dashboard ─► F10 Hoàn thiện
+F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card ─► F5 Học + Review today + Tiến độ cơ bản ─► F6 AI ─► F11 Trắc nghiệm ─► F9 Dashboard nâng cao ─► F10 Hoàn thiện
 ```
 
-**F5 lên production ngày 18/10** để người dùng thử bắt đầu học thật, lấy dữ liệu cho mô hình HLR phía API.
+- **F5 lên production ngày 18/10** để người dùng thử bắt đầu học thật, lấy dữ liệu cho mô hình HLR phía API.
+- **Tiến độ cơ bản nằm trong F5** vì "theo dõi tiến độ" là yêu cầu bắt buộc của đề tài; F9 chỉ còn phần biểu đồ nâng cao.
+- **Khi trễ lịch:** ưu tiên phần bắt buộc (F1–F5), sau đó mới tới phần mở rộng (F11, F9). F6 (AI) là phần cắt đầu tiên.
 
 ---
 
@@ -79,9 +81,18 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 - **Phát âm:** `lib/tts.ts` dùng `speechSynthesis`, chọn giọng theo `deck.language`.
 - **Review today:** `review.astro` dùng lại `FlashcardSession` với nguồn thẻ từ `GET /reviews/due`.
 - **Nhắc ôn tập:** badge số thẻ đến hạn ở sidebar (`stores/dueCount`, cập nhật sau mỗi lượt ôn) và banner nhắc ôn tập.
+- **Tiến độ cơ bản (bắt buộc theo đề tài):**
+  - Mỗi thẻ deck (grid ở `decks/index.astro`) và trang chi tiết deck có thanh tiến độ và số từ chưa học / chưa nhớ / đã nhớ, lấy từ trường `progress` của API.
+  - `CardTable` có cột trạng thái theo từng từ (badge Chưa học / Chưa nhớ / Đã nhớ).
+  - `dashboard.astro` hiện các ô số liệu render SSR từ `GET /stats/overview`: số từ đã học, đã nhớ, tỉ lệ nhớ đúng, streak.
 - **Test:** E2E bằng Playwright cho cả phiên học.
 
-**Hoàn thành khi:** học xong một deck thì thẻ biến mất khỏi Review today. Sau đó **deploy production**.
+**Hoàn thành khi:**
+
+- Học xong một deck thì thẻ biến mất khỏi Review today.
+- Số liệu tiến độ trên deck và dashboard thay đổi đúng.
+
+Sau đó **deploy production**.
 
 ## F6 — AI sinh nội dung
 
@@ -94,13 +105,28 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 ## F7 — Adaptive SRS
 
-- Không có việc frontend riêng. Tận dụng tuần này để dựng khung Dashboard bằng dữ liệu giả.
+- Không có việc frontend riêng. Tuần này frontend làm F11 (trắc nghiệm).
 
-## F9 — Dashboard
+## F9 — Dashboard nâng cao
 
-- **Ô số liệu** (từ đã học, tỉ lệ ghi nhớ, streak): render SSR.
+Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
+
 - **`ProgressCharts`** (`client:visible`): số lượt ôn theo ngày, tỉ lệ nhớ theo thời gian, đường cong quên.
 - **Cột "Khả năng nhớ" (%):** hiển thị trong `CardTable` và trên màn học.
+
+## F11 — Chế độ thi trắc nghiệm
+
+- **Trang `decks/[id]/quiz.astro` + island `QuizSession`:**
+  - Chọn số câu (10 / 20) và chiều hỏi (từ → nghĩa, nghĩa → từ). Dữ liệu lấy từ `GET /decks/:id/quiz`.
+  - Mỗi câu có 4 đáp án. Chọn xong hiện ngay đúng / sai (tô xanh / đỏ, kèm đáp án đúng), rồi bấm tiếp.
+  - Phím tắt: 1–4 để chọn đáp án, Enter để sang câu tiếp.
+  - Nút phát âm cho từ đang hỏi (dùng lại `lib/tts.ts`).
+- **Ghi kết quả:**
+  - Mỗi câu gửi `POST /reviews` với `source: 'quiz'`, đo `responseMs` từ lúc hiện câu hỏi, kèm `clientReviewId`.
+  - Nhờ vậy tiến độ và lịch ôn cập nhật giống khi học flashcard.
+- **Màn kết quả:** điểm (x/y, %), danh sách câu sai kèm đáp án đúng, nút "Làm lại các câu sai" và "Học lại bằng flashcard".
+- **Lối vào:** nút "Kiểm tra" trên trang chi tiết deck, cạnh nút "Học". Deck có dưới 2 thẻ thì khóa nút và giải thích lý do.
+- **Test:** E2E một bài trắc nghiệm ngắn (chọn đáp án, xem kết quả, tiến độ deck thay đổi).
 
 ## F10 — Hoàn thiện
 
@@ -113,12 +139,12 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 ## Lịch (phần Frontend)
 
-| Tuần          | Chức năng  | Frontend                                | QA                                           |
-| ------------- | ---------- | --------------------------------------- | -------------------------------------------- |
-| 26/09 – 04/10 | F0, F1, F2 | Scaffold, layout, proxy, auth UI, hồ sơ | Test luồng đăng nhập                         |
-| 05/10 – 11/10 | F3, F4     | Grid deck, `CardTable`, import          | Test CRUD trên UI                            |
-| 12/10 – 18/10 | F5         | `FlashcardSession`, Review today, TTS   | E2E Playwright; **mời người dùng thử 18/10** |
-| 19/10 – 25/10 | F6         | UI autofill, text-to-deck               | Test các trạng thái lỗi / hết quota          |
-| 26/10 – 01/11 | F7         | Khung Dashboard (dữ liệu giả)           | —                                            |
-| 02/11 – 08/11 | F9         | Dashboard thật, "khả năng nhớ"          | Đối chiếu số liệu                            |
-| 09/11 – 15/11 | F10        | Responsive, giảm JS, deploy             | Test tổng thể                                |
+| Tuần          | Chức năng  | Frontend                                                  | QA                                           |
+| ------------- | ---------- | --------------------------------------------------------- | -------------------------------------------- |
+| 26/09 – 04/10 | F0, F1, F2 | Scaffold, layout, proxy, auth UI, hồ sơ                   | Test luồng đăng nhập                         |
+| 05/10 – 11/10 | F3, F4     | Grid deck, `CardTable`, import                            | Test CRUD trên UI                            |
+| 12/10 – 18/10 | F5         | `FlashcardSession`, Review today, TTS, **tiến độ cơ bản** | E2E Playwright; **mời người dùng thử 18/10** |
+| 19/10 – 25/10 | F6         | UI autofill, text-to-deck                                 | Test các trạng thái lỗi / hết quota          |
+| 26/10 – 01/11 | F11        | `QuizSession`, màn kết quả trắc nghiệm                    | E2E trắc nghiệm                              |
+| 02/11 – 08/11 | F9         | Biểu đồ tiến độ, "khả năng nhớ"                           | Đối chiếu số liệu                            |
+| 09/11 – 15/11 | F10        | Responsive, giảm JS, deploy                               | Test tổng thể                                |

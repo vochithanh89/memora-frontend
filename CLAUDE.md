@@ -7,7 +7,7 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 ## Tài liệu
 
 - [docs/architecture.md](docs/architecture.md) — quyết định kỹ thuật, cấu trúc thư mục.
-- [docs/features.md](docs/features.md) — chức năng F0–F10 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
+- [docs/features.md](docs/features.md) — chức năng F0–F11 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
 - [docs/deploy.md](docs/deploy.md) — CI/CD và phát hành.
 - `docs/logo.png` — logo gốc, bản đang dùng nằm ở `public/logo.png`.
 - Tài liệu Astro: https://docs.astro.build (routing, middleware, framework components, styling).

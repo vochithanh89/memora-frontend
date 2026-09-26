@@ -40,12 +40,13 @@ memora-frontend/
 │  │  ├─ decks/[id]/edit.astro
 │  │  ├─ decks/[id]/import.astro
 │  │  ├─ decks/[id]/study.astro
+│  │  ├─ decks/[id]/quiz.astro       # F11 trắc nghiệm
 │  │  ├─ review.astro                # Review today
 │  │  ├─ dashboard.astro
 │  │  └─ api/[...path].ts            # proxy → API worker
 │  ├─ components/            # component .astro tĩnh; components/ui/ = shadcn (React)
 │  ├─ islands/               # React: LoginForm, DeckForm, CardTable, CardImport,
-│  │                         #        AiAutofill, TextToDeck, FlashcardSession, ProgressCharts
+│  │                         #        AiAutofill, TextToDeck, FlashcardSession, QuizSession, ProgressCharts
 │  ├─ stores/                # nanostores: session, dueCount, studySession
 │  ├─ lib/                   # api.ts, tts.ts, format.ts
 │  └─ styles/global.css      # Tailwind + design tokens từ Figma
