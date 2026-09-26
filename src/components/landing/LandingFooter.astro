@@ -1,0 +1,33 @@
+---
+interface Props {
+  /** Kết quả kiểm tra frontend → API → DB, hiện nhỏ ở chân trang */
+  apiStatus: 'ok' | 'error'
+}
+
+const { apiStatus } = Astro.props
+const year = new Date().getFullYear()
+---
+
+<footer class="border-t">
+  <div class="text-muted-foreground mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm sm:flex-row sm:px-6">
+    <div class="flex items-center gap-2">
+      <img src="/logo.png" alt="" class="size-6" />
+      <span class="text-foreground font-medium">Memora</span>
+      <span>© {year}</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <a href="#tinh-nang" class="hover:text-foreground">
+        Tính năng
+      </a>
+      <a href="#hoi-dap" class="hover:text-foreground">
+        Hỏi đáp
+      </a>
+      <span class="flex items-center gap-1.5" title="Trạng thái kết nối tới máy chủ">
+        <span
+          class:list={['size-2 rounded-full', apiStatus === 'ok' ? 'bg-success' : 'bg-destructive']}
+        ></span>
+        API: {apiStatus === 'ok' ? 'đã kết nối' : 'không kết nối được'}
+      </span>
+    </div>
+  </div>
+</footer>

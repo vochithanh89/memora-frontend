@@ -1,0 +1,138 @@
+---
+import { Check } from 'lucide-react'
+
+// Minh họa đường cong quên theo mô hình half-life: p = 2^(-Δ/h).
+// Không ôn: half-life giữ nguyên. Ôn đúng lúc: mỗi lần ôn half-life tăng gấp đôi.
+const WIDTH = 400
+const TOP = 16
+const BOTTOM = 176
+const y = (p: number) => (TOP + (1 - p) * (BOTTOM - TOP)).toFixed(1)
+const recall = (elapsed: number, halfLife: number) => 2 ** (-elapsed / halfLife)
+
+function curve(from: number, to: number, halfLife: number) {
+  const points: string[] = []
+  for (let x = from; x <= to; x += 4) points.push(`${x},${y(recall(x - from, halfLife))}`)
+  return points
+}
+
+const noReviewPath = `M ${curve(0, WIDTH, 40).join(' L ')}`
+
+// Ôn khi khả năng nhớ xuống 50% (để dễ nhìn; thực tế Memora hẹn ôn ở mức 90%)
+const segments = [
+  { start: 0, end: 40, halfLife: 40 },
+  { start: 40, end: 120, halfLife: 80 },
+  { start: 120, end: 280, halfLife: 160 },
+  { start: 280, end: WIDTH, halfLife: 320 },
+]
+const reviewPath = `M ${segments.flatMap((s) => curve(s.start, s.end, s.halfLife)).join(' L ')}`
+const reviewPoints = segments.slice(1).map((s) => s.start)
+
+const points = [
+  'Mỗi lần ôn đúng lúc, "chu kỳ bán nhớ" (half-life) của từ dài thêm — lần ôn sau cách xa hơn.',
+  'Half-life được ước lượng từ lịch sử ôn, độ khó của từ và tốc độ bạn trả lời.',
+  'Người mới bắt đầu dùng thuật toán SM-2 kinh điển cho tới khi có đủ dữ liệu cá nhân.',
+]
+---
+
+<section id="khoa-hoc" class="scroll-mt-16 py-20 md:py-28">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2">
+    <div>
+      <p class="text-primary text-sm font-semibold tracking-wide uppercase">Khoa học phía sau</p>
+      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        Ôn đúng lúc bạn sắp quên
+      </h2>
+      <p class="text-muted-foreground mt-4 text-lg text-pretty">
+        Trí nhớ phai dần theo thời gian — đó là đường cong quên Ebbinghaus. Memora dùng mô hình{' '}
+        <span class="text-foreground font-medium">Half-Life Regression</span> (Settles &amp; Meeder,
+        ACL 2016 — nghiên cứu đứng sau Duolingo) để dự đoán khả năng bạn còn nhớ từng từ.
+      </p>
+      <ul class="mt-8 space-y-4">
+        {points.map((point) => (
+          <li class="flex gap-3">
+            <span class="bg-primary/10 text-primary mt-0.5 grid size-6 shrink-0 place-items-center rounded-full">
+              <Check className="size-3.5" />
+            </span>
+            <span class="text-muted-foreground">{point}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="bg-muted mt-8 inline-block rounded-lg px-3 py-2 font-mono text-sm">
+        p = 2<sup>−Δ/h</sup>
+        <span class="text-muted-foreground ml-2 font-sans">
+          · Δ: thời gian từ lần ôn trước, h: half-life
+        </span>
+      </p>
+    </div>
+
+    <figure class="bg-card rounded-3xl border p-6 shadow-sm">
+      <svg
+        viewBox={`-28 0 ${WIDTH + 36} 200`}
+        role="img"
+        aria-labelledby="curve-title"
+        class="w-full overflow-visible"
+      >
+        <title id="curve-title">
+          Khả năng nhớ giảm nhanh nếu không ôn, và giảm chậm dần sau mỗi lần ôn đúng lúc
+        </title>
+        {[1, 0.5, 0].map((p) => (
+          <g>
+            <line
+              x1="0"
+              x2={WIDTH}
+              y1={y(p)}
+              y2={y(p)}
+              class="stroke-border"
+              stroke-dasharray={p === 0 ? undefined : '2 4'}
+            />
+            <text
+              x="-8"
+              y={Number(y(p)) + 4}
+              text-anchor="end"
+              class="fill-muted-foreground text-[10px]"
+            >
+              {p * 100}%
+            </text>
+          </g>
+        ))}
+        <path
+          d={noReviewPath}
+          fill="none"
+          class="stroke-muted-foreground/60"
+          stroke-width="2"
+          stroke-dasharray="6 5"
+        />
+        <path
+          d={reviewPath}
+          fill="none"
+          class="stroke-primary"
+          stroke-width="3"
+          stroke-linejoin="round"
+        />
+        {reviewPoints.map((x, i) => (
+          <g>
+            <circle cx={x} cy={y(1)} r="5" class="fill-highlight stroke-card" stroke-width="2" />
+            <text
+              x={x}
+              y={TOP - 6}
+              text-anchor="middle"
+              class="fill-foreground text-[10px] font-medium"
+            >
+              Ôn {i + 1}
+            </text>
+          </g>
+        ))}
+        <text x={WIDTH} y="196" text-anchor="end" class="fill-muted-foreground text-[10px]">
+          Thời gian →
+        </text>
+      </svg>
+      <figcaption class="text-muted-foreground mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <span class="flex items-center gap-2">
+          <span class="bg-primary h-0.5 w-6 rounded"></span> Ôn đúng lúc với Memora
+        </span>
+        <span class="flex items-center gap-2">
+          <span class="border-muted-foreground/60 w-6 border-t-2 border-dashed"></span> Không ôn tập
+        </span>
+      </figcaption>
+    </figure>
+  </div>
+</section>

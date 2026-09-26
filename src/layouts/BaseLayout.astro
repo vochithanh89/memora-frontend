@@ -4,18 +4,28 @@ import '@/styles/global.css'
 
 interface Props {
   title?: string
+  description?: string
 }
 
-const { title } = Astro.props
+const {
+  title,
+  description = 'Memora — học từ vựng bằng flashcard, AI tạo nội dung và lịch ôn tập thích ứng với trí nhớ của bạn.',
+} = Astro.props
+const fullTitle = title ? `${title} · Memora` : 'Memora'
 ---
 
 <!doctype html>
-<html lang="vi">
+<html lang="vi" class="scroll-smooth">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={new URL('/logo.png', Astro.url).href} />
+    <meta name="theme-color" content="#3a6ff0" />
     <link rel="icon" type="image/png" href="/logo.png" />
-    <title>{title ? `${title} · Memora` : 'Memora'}</title>
+    <title>{fullTitle}</title>
   </head>
   <body class="bg-background text-foreground min-h-dvh antialiased">
     <slot />

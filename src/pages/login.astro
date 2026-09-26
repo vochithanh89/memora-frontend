@@ -1,8 +1,18 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import LoginForm from '@/islands/LoginForm'
 import AuthLayout from '@/layouts/AuthLayout.astro'
+import { messageForCode } from '@/lib/errors'
+import { safeNextPath } from '@/lib/validation'
+
+const params = Astro.url.searchParams
+const next = safeNextPath(params.get('next'))
+// Lỗi từ luồng đăng nhập Google (API redirect về /login?error=…)
+const errorCode = params.get('error')
+const initialError = errorCode ? messageForCode(errorCode) : undefined
+const notice =
+  params.get('reset') === '1' ? 'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.' : undefined
 ---
 
 <AuthLayout title="Đăng nhập">
-  <ComingSoon feature="F1" />
+  <LoginForm client:load next={next} initialError={initialError} notice={notice} />
 </AuthLayout>

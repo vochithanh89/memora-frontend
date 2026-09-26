@@ -1,5 +1,6 @@
 ---
 import { BookOpen, LayoutDashboard, Repeat, UserRound } from 'lucide-react'
+import LogoutButton from '@/islands/LogoutButton'
 import BaseLayout from './BaseLayout.astro'
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
 
 const { title } = Astro.props
 const path = Astro.url.pathname
+// Middleware đã chặn các trang dùng layout này khi chưa đăng nhập.
+const user = Astro.locals.user!
 
 const nav = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
@@ -20,12 +23,12 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
 
 <BaseLayout title={title}>
   <div class="flex min-h-dvh flex-col md:flex-row">
-    <aside class="bg-sidebar text-sidebar-foreground border-sidebar-border border-b md:w-60 md:border-r md:border-b-0">
+    <aside class="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col border-b md:sticky md:top-0 md:h-dvh md:w-60 md:border-r md:border-b-0">
       <a href="/dashboard" class="flex items-center gap-2 px-4 py-4 text-lg font-semibold">
         <img src="/logo.png" alt="" class="size-8" />
         Memora
       </a>
-      <nav class="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:pb-4">
+      <nav class="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:pb-4">
         {nav.map(({ href, label, icon: Icon }) => (
           <a
             href={href}
@@ -37,6 +40,13 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
           </a>
         ))}
       </nav>
+      <div class="border-sidebar-border hidden border-t p-3 md:block">
+        <div class="mb-2 px-1">
+          <p class="truncate text-sm font-medium">{user.name}</p>
+          <p class="text-muted-foreground truncate text-xs">{user.email}</p>
+        </div>
+        <LogoutButton client:idle variant="ghost" size="sm" className="w-full justify-start" />
+      </div>
     </aside>
     <main class="flex-1 p-4 md:p-8">
       <h1 class="mb-6 text-2xl font-semibold tracking-tight">{title}</h1>

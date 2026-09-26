@@ -1,8 +1,11 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import RegisterForm from '@/islands/RegisterForm'
 import AuthLayout from '@/layouts/AuthLayout.astro'
+import { safeNextPath } from '@/lib/validation'
+
+const next = safeNextPath(Astro.url.searchParams.get('next'))
 ---
 
 <AuthLayout title="Đăng ký">
-  <ComingSoon feature="F1" />
+  <RegisterForm client:load next={next} />
 </AuthLayout>

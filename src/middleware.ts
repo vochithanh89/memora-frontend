@@ -1,0 +1,60 @@
+import { defineMiddleware } from 'astro:middleware'
+import { resolveSession } from '@/lib/session'
+
+/** Trang xem được khi chưa đăng nhập. */
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/login',
+  '/register',
+  // Mở từ link trong email, có thể trên thiết bị chưa đăng nhập
+  '/verify-email',
+  '/forgot-password',
+  '/reset-password',
+])
+/** Đã đăng nhập thì không vào lại các trang này. */
+const GUEST_ONLY_PATHS = new Set(['/login', '/register', '/forgot-password'])
+const RETRY_PARAM = '_session_retry'
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const url = new URL(context.url)
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname
+
+  // Proxy API, file tĩnh và route nội bộ của Astro không cần phiên đăng nhập.
+  if (path.startsWith('/api/') || path.startsWith('/_') || /\.[a-z0-9]+$/i.test(path)) {
+    return next()
+  }
+
+  const session = await resolveSession(context.request.headers.get('cookie'))
+
+  // Tab khác vừa refresh token: tải lại một lần để trình duyệt gửi cookie mới.
+  if (session.status === 'retry' && !url.searchParams.has(RETRY_PARAM)) {
+    url.searchParams.set(RETRY_PARAM, '1')
+    return redirect(`${url.pathname}${url.search}`)
+  }
+  url.searchParams.delete(RETRY_PARAM)
+
+  const user = session.status === 'authenticated' ? session.user : null
+  context.locals.user = user
+
+  let response: Response
+  if (!user && !PUBLIC_PATHS.has(path)) {
+    response = redirect(`/login?next=${encodeURIComponent(`${path}${url.search}`)}`)
+  } else if (user && GUEST_ONLY_PATHS.has(path)) {
+    response = redirect('/dashboard')
+  } else {
+    // Tạo Response mới để chắc chắn sửa được header.
+    const res = await next()
+    response = new Response(res.body, res)
+    // Trang riêng tư: không cache, để bấm Back sau khi đăng xuất không hiện lại nội dung cũ.
+    if (!PUBLIC_PATHS.has(path)) response.headers.set('Cache-Control', 'private, no-store')
+  }
+
+  if (session.status !== 'retry') {
+    for (const cookie of session.setCookies) response.headers.append('Set-Cookie', cookie)
+  }
+  return response
+})
+
+function redirect(location: string) {
+  return new Response(null, { status: 302, headers: { Location: location } })
+}

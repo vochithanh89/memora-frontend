@@ -1,10 +1,16 @@
 ---
-import { Badge } from '@/components/ui/badge'
-import { buttonVariants } from '@/components/ui/button'
+import CallToAction from '@/components/landing/CallToAction.astro'
+import Faq from '@/components/landing/Faq.astro'
+import Features from '@/components/landing/Features.astro'
+import ForgettingCurve from '@/components/landing/ForgettingCurve.astro'
+import Hero from '@/components/landing/Hero.astro'
+import HowItWorks from '@/components/landing/HowItWorks.astro'
+import LandingFooter from '@/components/landing/LandingFooter.astro'
+import LandingHeader from '@/components/landing/LandingHeader.astro'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import { callApi } from '@/lib/server-api'
 
-// Kiểm tra kết nối frontend → API → DB (tiêu chí hoàn thành của F0)
+// Kiểm tra kết nối frontend → API → DB, hiện ở chân trang
 let apiStatus: 'ok' | 'error' = 'error'
 try {
   const res = await callApi('/v1/health/db')
@@ -14,25 +20,15 @@ try {
 }
 ---
 
-<BaseLayout>
-  <main class="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-8 p-6 text-center">
-    <img src="/logo.png" alt="Memora" class="size-28" />
-    <div class="space-y-3">
-      <h1 class="text-4xl font-bold tracking-tight">Memora</h1>
-      <p class="text-muted-foreground text-lg">
-        Học từ vựng bằng flashcard, AI sinh nội dung và lịch ôn tập thích ứng với trí nhớ của bạn.
-      </p>
-    </div>
-    <div class="flex gap-3">
-      <a href="/register" class={buttonVariants({ size: 'lg' })}>
-        Bắt đầu miễn phí
-      </a>
-      <a href="/login" class={buttonVariants({ size: 'lg', variant: 'outline' })}>
-        Đăng nhập
-      </a>
-    </div>
-    <Badge variant={apiStatus === 'ok' ? 'secondary' : 'destructive'}>
-      API: {apiStatus === 'ok' ? 'đã kết nối' : 'không kết nối được'}
-    </Badge>
+<BaseLayout description="Memora giúp bạn nhớ từ vựng lâu hơn với flashcard, AI tạo nội dung và lịch ôn tập thích ứng dựa trên mô hình Half-Life Regression.">
+  <LandingHeader />
+  <main>
+    <Hero />
+    <Features />
+    <HowItWorks />
+    <ForgettingCurve />
+    <Faq />
+    <CallToAction />
   </main>
+  <LandingFooter apiStatus={apiStatus} />
 </BaseLayout>

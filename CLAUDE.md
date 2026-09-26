@@ -47,14 +47,39 @@ Deploy:
   - `src/pages/api/[...path].ts` là proxy trong suốt: giữ nguyên status, header và `Set-Cookie`.
 - **UI:**
   - Dùng component shadcn trong `src/components/ui/`, không tự viết lại button / input / dialog.
-  - Được sửa file trong `ui/` nếu cần, vì đây là code của dự án.
+  - Giữ nguyên kích thước theo preset (radix-nova); tùy biến bằng `className` ở chỗ dùng thay vì sửa file trong `ui/`.
+  - **Kích thước:** cỡ chữ gốc là 17px (`html { font-size: 106.25% }` trong `global.css`), mọi kích thước rem lớn theo. Muốn to / nhỏ toàn bộ UI thì chỉnh con số này.
   - Link dạng nút trong `.astro` dùng `buttonVariants()`.
   - Toast dùng `sonner` (`toast()`); `<Toaster>` đã có sẵn trong `BaseLayout`.
-- **Layout:** `BaseLayout` (html / head) → `AppLayout` (sidebar, cho trang cần đăng nhập) / `AuthLayout` (trang login / register).
+- **Layout:**
+  - `BaseLayout` (html / head) → `AppLayout` (sidebar, cho trang cần đăng nhập) / `AuthLayout`.
+  - `AuthLayout` chia hai cột: panel thương hiệu (chỉ hiện từ `lg`) và cột form.
+  - Form auth không bọc Card: dùng `AuthHeader` (tiêu đề) hoặc `AuthStatus` (màn trạng thái có icon) trong `src/components/form/auth-parts.tsx`.
 - **Token:**
   - Token nằm trong cookie `httpOnly` do API đặt. JS không đọc, không lưu token vào `localStorage`.
   - Gặp 401 thì `lib/api.ts` refresh token rồi thử lại **1 lần**.
-- **Phân quyền route:** do `src/middleware.ts` xử lý (`Astro.locals.user`).
+- **Phiên đăng nhập (SSR):**
+  - `src/middleware.ts` gọi `resolveSession()` (`src/lib/session.ts`) rồi gán `Astro.locals.user`.
+  - Access token hết hạn thì server tự refresh và chuyển `Set-Cookie` mới về trình duyệt.
+  - Trang public khai báo trong `PUBLIC_PATHS`; mọi trang khác chưa đăng nhập sẽ bị redirect `/login?next=…` và có `Cache-Control: no-store`.
+  - Tham số `next` luôn đi qua `safeNextPath()` để chống open redirect.
+  - Sau khi login / logout dùng `window.location.assign/replace` (điều hướng thật), không điều hướng phía client.
+- **Luồng auth qua email và Google:**
+  - Đăng ký xong **chưa đăng nhập**: `RegisterForm` chuyển sang màn "Kiểm tra hộp thư".
+  - `/verify-email?token=` gọi API bằng POST sau khi hydrate (không xác thực ngay khi GET trang), để trình quét link của hộp thư không dùng mất token.
+  - `/forgot-password` và `/reset-password?token=` luôn public. Đặt lại mật khẩu xong thì chuyển về `/login?reset=1`.
+  - Đăng nhập Google là link thật tới `/api/v1/auth/google/start?next=…&tz=…` (`GoogleButton`). API redirect về `/login?error=<code>`; trang login hiển thị lỗi qua `messageForCode()`.
+  - `callApi()` luôn dùng `redirect: 'manual'`, để 302 + `Set-Cookie` từ API tới được trình duyệt.
+  - `user.hasPassword = false` (tài khoản Google): trang Hồ sơ hiện form "Đặt mật khẩu", không cần mật khẩu cũ.
+- **Form:**
+  - Dùng `useForm(schema, initial)` (`src/lib/use-form.ts`) cùng các component trong `src/components/form/form-parts.tsx`:
+    - `TextField` (prop `labelAside`, `trailing`)
+    - `PasswordField` (có nút ẩn / hiện — luôn dùng cho ô mật khẩu)
+    - `FormAlert` / `FormNotice`, `SubmitButton`
+  - Schema tiếng Việt nằm ở `src/lib/validation.ts`, giữ cùng quy tắc với API.
+  - Lỗi API được hiển thị theo `code` qua `errorMessage()` (`src/lib/errors.ts`).
+  - Form luôn có `method="post"`; `SubmitButton` khóa cho tới khi hydrate để không submit form HTML thật.
+- **CSRF:** Astro `checkOrigin` chặn POST khác origin (kể cả POST tới proxy `/api/*`). Test bằng curl thì phải gửi header `Origin`.
 - **Mặc định dùng `.astro` render SSR.** Chỉ dùng React island (`src/islands/`) khi thật sự cần tương tác. Ưu tiên `client:visible` / `client:idle` hơn `client:load`.
 - **State:** state dùng chung giữa các island để trong `src/stores/` (nanostores). Không dùng Redux hay React Context xuyên island.
 - **Routing:** theo file trong `src/pages/`. Search và phân trang lưu trên query string để SSR được.

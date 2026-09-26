@@ -1,0 +1,36 @@
+---
+import { ArrowRight } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+
+const user = Astro.locals.user
+---
+
+<section class="py-20 md:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="bg-primary text-primary-foreground relative overflow-hidden rounded-3xl px-6 py-16 text-center sm:px-12">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0">
+        <div class="absolute -top-24 -left-16 size-72 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="bg-highlight/30 absolute -right-10 -bottom-24 size-72 rounded-full blur-3xl"></div>
+      </div>
+      <div class="relative">
+        <h2 class="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+          Từ vựng hôm nay, nhớ đến tận kỳ thi
+        </h2>
+        <p class="mx-auto mt-4 max-w-xl text-lg text-pretty opacity-90">
+          Tạo bộ thẻ đầu tiên trong chưa tới một phút. Miễn phí, không cần thẻ thanh toán.
+        </p>
+        <a
+          href={user ? '/dashboard' : '/register'}
+          class={buttonVariants({
+            size: 'lg',
+            variant: 'secondary',
+            className: 'text-primary mt-8 bg-white hover:bg-white/90',
+          })}
+        >
+          {user ? 'Tiếp tục học' : 'Tạo tài khoản miễn phí'}
+          <ArrowRight />
+        </a>
+      </div>
+    </div>
+  </div>
+</section>

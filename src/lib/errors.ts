@@ -1,0 +1,28 @@
+import { ApiError } from './api'
+
+// API trả message tiếng Anh; giao diện hiển thị theo `code`.
+const MESSAGES: Record<string, string> = {
+  network_error: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.',
+  validation_error: 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại.',
+  invalid_credentials: 'Email hoặc mật khẩu không đúng.',
+  email_taken:
+    'Email này đã được đăng ký. Nếu chưa xác thực, hãy đăng nhập để gửi lại email xác thực.',
+  email_not_verified: 'Bạn cần xác thực email trước khi đăng nhập.',
+  invalid_token: 'Liên kết không hợp lệ hoặc đã hết hạn.',
+  rate_limited: 'Bạn thử quá nhiều lần. Vui lòng đợi một phút rồi thử lại.',
+  invalid_current_password: 'Mật khẩu hiện tại không đúng.',
+  unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  invalid_refresh_token: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  // Mã lỗi API gắn vào /login?error=… sau khi đăng nhập Google thất bại
+  google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
+  google_unavailable: 'Đăng nhập bằng Google hiện chưa được bật.',
+  google_email_unverified: 'Email của tài khoản Google này chưa được Google xác thực.',
+}
+
+const FALLBACK = 'Đã có lỗi xảy ra, vui lòng thử lại.'
+
+export const messageForCode = (code: string) => MESSAGES[code] ?? FALLBACK
+
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? messageForCode(error.code) : FALLBACK
+}

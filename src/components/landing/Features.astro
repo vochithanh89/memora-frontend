@@ -1,0 +1,75 @@
+---
+import { BrainCircuit, ChartLine, FileText, Layers, Sparkles, Upload } from 'lucide-react'
+
+const features = [
+  {
+    icon: Sparkles,
+    title: 'Điền thẻ bằng AI',
+    description:
+      'Chỉ cần gõ từ. AI tự điền nghĩa, phiên âm IPA, loại từ và câu ví dụ — bạn vẫn sửa lại được trước khi lưu.',
+    accent: true,
+  },
+  {
+    icon: FileText,
+    title: 'Tạo bộ thẻ từ văn bản',
+    description:
+      'Dán một bài báo hay đoạn giáo trình, Memora chọn ra những từ khó đúng trình độ của bạn và biến chúng thành bộ thẻ.',
+  },
+  {
+    icon: BrainCircuit,
+    title: 'Lịch ôn tập thích ứng',
+    description:
+      'Mô hình học máy dự đoán khi nào bạn sắp quên từng từ và nhắc ôn đúng lúc đó, thay vì một lịch cố định cho mọi người.',
+    accent: true,
+  },
+  {
+    icon: Layers,
+    title: 'Flashcard trực quan',
+    description:
+      'Lật thẻ, xáo trộn, phím tắt, nghe phát âm chuẩn. Mỗi phiên học chỉ vài phút, vừa đủ cho giờ nghỉ trưa.',
+  },
+  {
+    icon: Upload,
+    title: 'Nhập hàng loạt',
+    description:
+      'Đã có danh sách từ trong Excel hay Anki? Import file CSV, Memora tự phát hiện từ trùng và dòng bị lỗi.',
+  },
+  {
+    icon: ChartLine,
+    title: 'Theo dõi tiến độ',
+    description:
+      'Chuỗi ngày học, số từ đã thuộc, tỉ lệ ghi nhớ và đường cong quên của chính bạn — thấy rõ mình tiến bộ ra sao.',
+  },
+]
+---
+
+<section id="tinh-nang" class="scroll-mt-16 py-20 md:py-28">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="text-primary text-sm font-semibold tracking-wide uppercase">Tính năng</p>
+      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        Mọi thứ bạn cần để học từ vựng hiệu quả
+      </h2>
+      <p class="text-muted-foreground mt-4 text-lg text-pretty">
+        Bớt thời gian soạn thẻ, bớt những lần ôn thừa. Dành sức cho việc thực sự ghi nhớ.
+      </p>
+    </div>
+
+    <div class="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {features.map(({ icon: Icon, title, description, accent }) => (
+        <div class="group bg-card hover:border-primary/40 relative overflow-hidden rounded-2xl border p-6 transition-all hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+          <div
+            class:list={[
+              'mb-5 grid size-11 place-items-center rounded-xl',
+              accent ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary',
+            ]}
+          >
+            <Icon className="size-5" />
+          </div>
+          <h3 class="font-semibold">{title}</h3>
+          <p class="text-muted-foreground mt-2 text-sm leading-relaxed">{description}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

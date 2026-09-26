@@ -1,0 +1,10 @@
+---
+import VerifyEmail from '@/islands/VerifyEmail'
+import AuthLayout from '@/layouts/AuthLayout.astro'
+
+const token = Astro.url.searchParams.get('token')
+---
+
+<AuthLayout title="Xác thực email">
+  <VerifyEmail client:load token={token} />
+</AuthLayout>

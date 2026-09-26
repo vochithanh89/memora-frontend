@@ -1,8 +1,74 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import LogoutButton from '@/islands/LogoutButton'
+import PasswordForm from '@/islands/PasswordForm'
+import ProfileForm from '@/islands/ProfileForm'
 import AppLayout from '@/layouts/AppLayout.astro'
+
+const user = Astro.locals.user!
 ---
 
 <AppLayout title="Hồ sơ">
-  <ComingSoon feature="F2" />
+  <div class="grid max-w-2xl gap-6">
+    <Card>
+      <CardHeader>
+        <CardTitle>Thông tin cá nhân</CardTitle>
+        <CardDescription>Tên, trình độ và thói quen học của bạn.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ProfileForm client:load user={user} />
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>{user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</CardTitle>
+        <CardDescription>
+          {user.hasPassword
+            ? 'Sau khi đổi, các thiết bị khác sẽ bị đăng xuất.'
+            : 'Thêm mật khẩu để đăng nhập được cả bằng email.'}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <PasswordForm client:visible hasPassword={user.hasPassword} />
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>Phương thức đăng nhập</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 text-sm">
+        <div class="flex items-center justify-between gap-4">
+          <span>Email và mật khẩu</span>
+          <Badge variant={user.hasPassword ? 'secondary' : 'outline'}>
+            {user.hasPassword ? 'Đang dùng' : 'Chưa đặt mật khẩu'}
+          </Badge>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span>Google</span>
+          <Badge variant={user.googleLinked ? 'secondary' : 'outline'}>
+            {user.googleLinked ? 'Đã liên kết' : 'Chưa liên kết'}
+          </Badge>
+        </div>
+        {!user.googleLinked && (
+          <p class="text-muted-foreground">
+            Đăng xuất rồi chọn “Tiếp tục với Google” bằng tài khoản Google có cùng email{' '}
+            {user.email} để liên kết.
+          </p>
+        )}
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>Đăng xuất</CardTitle>
+        <CardDescription>Kết thúc phiên đăng nhập trên thiết bị này.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <LogoutButton client:visible variant="outline" />
+      </CardContent>
+    </Card>
+  </div>
 </AppLayout>

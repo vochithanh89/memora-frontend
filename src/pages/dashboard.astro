@@ -1,8 +1,13 @@
 ---
 import ComingSoon from '@/components/ComingSoon.astro'
 import AppLayout from '@/layouts/AppLayout.astro'
+
+const user = Astro.locals.user!
 ---
 
 <AppLayout title="Tổng quan">
+  <p class="text-muted-foreground mb-6">
+    Xin chào, <span class="text-foreground font-medium">{user.name}</span>!
+  </p>
   <ComingSoon feature="F9" />
 </AppLayout>

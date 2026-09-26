@@ -1,0 +1,46 @@
+---
+import { ChevronDown } from 'lucide-react'
+
+const faqs = [
+  {
+    q: 'Memora có miễn phí không?',
+    a: 'Có. Bạn có thể tạo bộ thẻ, học và ôn tập không giới hạn. Tính năng AI có hạn mức lượt dùng mỗi ngày để giữ chi phí ở mức hợp lý.',
+  },
+  {
+    q: 'Memora khác gì Anki hay Quizlet?',
+    a: 'Anki dùng một công thức cố định (SM-2) cho mọi người; Quizlet tập trung vào học nhanh trước kỳ thi. Memora vừa dùng AI để tạo thẻ nhanh, vừa học từ lịch sử ôn của chính bạn để điều chỉnh lịch ôn cho từng từ.',
+  },
+  {
+    q: 'AI tạo nội dung có chính xác không?',
+    a: 'AI thường cho kết quả tốt với từ vựng phổ biến, nhưng không phải lúc nào cũng đúng. Vì vậy mọi nội dung AI điền đều hiện ra để bạn xem và sửa trước khi lưu.',
+  },
+  {
+    q: 'Tôi đã có danh sách từ sẵn thì sao?',
+    a: 'Bạn có thể import file CSV (từ, nghĩa, phiên âm, loại từ, ví dụ). Memora báo lại những dòng bị lỗi hoặc từ bị trùng trong bộ.',
+  },
+  {
+    q: 'Mỗi ngày nên học bao lâu?',
+    a: 'Khoảng 10–15 phút là đủ. Bạn tự chọn số thẻ mới mỗi ngày trong trang Hồ sơ; phần ôn tập Memora sẽ lo.',
+  },
+]
+---
+
+<section id="hoi-dap" class="bg-muted/40 scroll-mt-16 border-y py-20 md:py-28">
+  <div class="mx-auto max-w-3xl px-4 sm:px-6">
+    <div class="text-center">
+      <p class="text-primary text-sm font-semibold tracking-wide uppercase">Hỏi đáp</p>
+      <h2 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Câu hỏi thường gặp</h2>
+    </div>
+    <div class="mt-12 space-y-3">
+      {faqs.map(({ q, a }) => (
+        <details class="group bg-card rounded-2xl border px-5 [&_summary::-webkit-details-marker]:hidden">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium">
+            {q}
+            <ChevronDown className="text-muted-foreground size-5 shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <p class="text-muted-foreground pb-5 leading-relaxed">{a}</p>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>

@@ -8,9 +8,11 @@ import { env } from 'cloudflare:workers'
  * `path` là đường dẫn của API, ví dụ `/v1/health`.
  */
 export function callApi(path: string, init?: RequestInit | Request): Promise<Response> {
-  if (env.API_DEV_URL) {
-    return fetch(new Request(new URL(path, env.API_DEV_URL), init))
-  }
+  // Không tự đi theo redirect: phản hồi 302 của API (vd callback đăng nhập Google, kèm
+  // Set-Cookie) phải tới được trình duyệt nguyên vẹn.
+  const base = env.API_DEV_URL || 'https://memora-api.internal'
+  const request = new Request(new Request(new URL(path, base), init), { redirect: 'manual' })
+  if (env.API_DEV_URL) return fetch(request)
   // Host không quan trọng với Service Binding, chỉ cần URL hợp lệ.
-  return env.API.fetch(new Request(new URL(path, 'https://memora-api.internal'), init))
+  return env.API.fetch(request)
 }

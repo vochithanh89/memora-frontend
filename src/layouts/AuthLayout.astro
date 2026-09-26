@@ -1,4 +1,5 @@
 ---
+import { ArrowLeft, BrainCircuit, Check, Sparkles, Volume2 } from 'lucide-react'
 import BaseLayout from './BaseLayout.astro'
 
 interface Props {
@@ -6,16 +7,83 @@ interface Props {
 }
 
 const { title } = Astro.props
+
+const highlights = [
+  { icon: Sparkles, text: 'AI điền nghĩa, phiên âm và ví dụ chỉ trong vài giây' },
+  { icon: BrainCircuit, text: 'Lịch ôn tập thích ứng với trí nhớ của riêng bạn' },
+  { icon: Volume2, text: 'Flashcard lật thẻ, phát âm chuẩn, học vài phút mỗi ngày' },
+]
 ---
 
 <BaseLayout title={title}>
-  <main class="bg-muted/40 flex min-h-dvh flex-col items-center justify-center gap-6 p-4">
-    <a href="/" class="flex items-center gap-2 text-xl font-semibold">
-      <img src="/logo.png" alt="" class="size-9" />
-      Memora
-    </a>
-    <div class="w-full max-w-sm">
-      <slot />
-    </div>
+  <main class="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <!-- Panel thương hiệu (desktop) -->
+    <aside class="bg-primary text-primary-foreground relative hidden flex-col justify-between overflow-hidden p-10 lg:flex xl:p-14">
+      <div aria-hidden="true" class="pointer-events-none absolute inset-0">
+        <div class="absolute -top-32 -left-24 size-96 rounded-full bg-white/10 blur-3xl"></div>
+        <div class="absolute -right-20 bottom-10 size-80 rounded-full bg-white/10 blur-3xl"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,rgb(255_255_255/0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.06)_1px,transparent_1px)] mask-[radial-gradient(ellipse_at_center,black_20%,transparent_75%)] bg-size-[44px_44px]"></div>
+      </div>
+
+      <a href="/" class="relative flex w-fit items-center gap-2.5 text-xl font-semibold">
+        <span class="grid size-10 place-items-center rounded-xl bg-white shadow-sm">
+          <img src="/logo.png" alt="" class="size-7" />
+        </span>
+        Memora
+      </a>
+
+      <div class="relative max-w-md">
+        <h2 class="text-4xl leading-tight font-bold tracking-tight text-balance">
+          Nhớ từ vựng lâu hơn, ôn tập ít hơn.
+        </h2>
+        <ul class="mt-8 space-y-4">
+          {highlights.map(({ icon: Icon, text }) => (
+            <li class="flex items-start gap-3">
+              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-white/15">
+                <Icon className="size-4.5" />
+              </span>
+              <span class="pt-1.5 text-white/90">{text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Thẻ minh họa -->
+      <div class="relative">
+        <div class="absolute inset-x-6 -top-3 h-full rounded-2xl bg-white/10"></div>
+        <div class="text-foreground relative flex items-center gap-4 rounded-2xl bg-white p-5 shadow-xl">
+          <div class="flex-1">
+            <p class="text-muted-foreground text-xs">Từ hôm nay</p>
+            <p class="text-2xl font-bold tracking-tight">serendipity</p>
+            <p class="text-muted-foreground text-sm">sự tình cờ may mắn</p>
+          </div>
+          <div class="text-right">
+            <span class="bg-success/15 text-success inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium">
+              <Check className="size-3.5" /> Đã nhớ
+            </span>
+            <p class="text-muted-foreground mt-2 text-xs">Ôn lại sau 6 ngày</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Form -->
+    <section class="flex flex-col px-4 py-6 sm:px-10">
+      <div class="flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2 text-lg font-semibold lg:invisible">
+          <img src="/logo.png" alt="" class="size-8" />
+          Memora
+        </a>
+        <a
+          href="/"
+          class="text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium"
+        >
+          <ArrowLeft className="size-4" /> Trang chủ
+        </a>
+      </div>
+      <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <slot />
+      </div>
+    </section>
   </main>
 </BaseLayout>
