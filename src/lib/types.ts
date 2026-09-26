@@ -15,3 +15,77 @@ export type User = {
   googleLinked: boolean
   createdAt: string
 }
+
+export type DeckProgress = {
+  /** Chưa học lần nào */
+  new: number
+  /** Lần ôn gần nhất chưa nhớ */
+  learning: number
+  /** Lần ôn gần nhất đã nhớ */
+  mastered: number
+  /** Đến hạn ôn */
+  due: number
+}
+
+export type Deck = {
+  id: string
+  title: string
+  description: string | null
+  /** Mã ngôn ngữ của từ vựng (BCP 47), dùng để chọn giọng phát âm */
+  language: string
+  cardCount: number
+  createdAt: string
+  updatedAt: string
+  progress: DeckProgress
+}
+
+export type DeckList = { items: Deck[]; total: number; page: number; limit: number }
+
+export type CardStatus = 'new' | 'learning' | 'mastered'
+
+export type CardFields = {
+  word: string
+  meaning: string
+  ipa: string | null
+  partOfSpeech: string | null
+  example: string | null
+}
+
+export type Card = CardFields & {
+  id: string
+  deckId: string
+  status: CardStatus
+  dueAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type StudyCard = CardFields & {
+  id: string
+  deckId: string
+  status: CardStatus
+  /** Chỉ có ở danh sách "Ôn tập hôm nay" (thẻ từ nhiều deck) */
+  deckTitle?: string
+  deckLanguage?: string
+}
+
+export type StudyQueue = {
+  deck: { id: string; title: string; language: string }
+  cards: StudyCard[]
+  /** Số thẻ mới còn được học hôm nay; `null` ở chế độ học tất cả */
+  newRemaining: number | null
+}
+
+export type Overview = {
+  deckCount: number
+  totalCards: number
+  learned: number
+  mastered: number
+  new: number
+  due: number
+  totalReviews: number
+  reviewsToday: number
+  /** Tỉ lệ lượt ôn "đã nhớ"; `null` khi chưa ôn lần nào */
+  accuracy: number | null
+  streakDays: number
+}

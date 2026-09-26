@@ -1,0 +1,69 @@
+---
+import { CalendarCheck, Layers } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import FlashcardSession from '@/islands/FlashcardSession'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { StudyQueue } from '@/lib/types'
+
+const { id } = Astro.params
+// `?mode=all`: học tự do toàn bộ thẻ, không theo lịch ôn
+const mode = Astro.url.searchParams.get('mode') === 'all' ? 'all' : 'due'
+let queue: StudyQueue
+try {
+  queue = await serverApi<StudyQueue>(Astro, `/v1/decks/${id}/study?mode=${mode}`)
+} catch (err) {
+  if (err instanceof NotFoundError) return Astro.rewrite('/404')
+  throw err
+}
+const { deck, cards } = queue
+const back = { href: `/decks/${deck.id}`, label: deck.title }
+---
+
+<AppLayout
+  title={`Học: ${deck.title}`}
+  description={mode === 'all' ? 'Học tự do toàn bộ thẻ' : 'Thẻ đến hạn ôn trước, sau đó tới từ mới'}
+  back={back}
+>
+  {cards.length > 0 ? (
+    <FlashcardSession
+      client:load
+      cards={cards}
+      language={deck.language}
+      backHref={back.href}
+      backLabel="Về bộ từ"
+    />
+  ) : (
+    <Empty className="border border-dashed py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <CalendarCheck />
+        </EmptyMedia>
+        <EmptyTitle>Bạn đã học xong hôm nay!</EmptyTitle>
+        <EmptyDescription>
+          {queue.newRemaining === 0
+            ? 'Không còn thẻ đến hạn, và bạn đã học đủ số từ mới cho hôm nay (đổi giới hạn ở trang Hồ sơ).'
+            : 'Không còn thẻ nào đến hạn ôn trong bộ này. Quay lại sau nhé.'}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <div class="flex flex-wrap justify-center gap-2">
+          <a href={`/decks/${deck.id}/study?mode=all`} class={buttonVariants()}>
+            <Layers /> Học tự do tất cả thẻ
+          </a>
+          <a href={back.href} class={buttonVariants({ variant: 'outline' })}>
+            Về bộ từ
+          </a>
+        </div>
+      </EmptyContent>
+    </Empty>
+  )}
+</AppLayout>

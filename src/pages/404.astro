@@ -1,0 +1,21 @@
+---
+import { buttonVariants } from '@/components/ui/button'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+
+Astro.response.status = 404
+const user = Astro.locals.user
+---
+
+<BaseLayout title="Không tìm thấy trang">
+  <main class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+    <img src="/logo.png" alt="" class="size-16" />
+    <p class="text-primary text-sm font-semibold">404</p>
+    <h1 class="text-3xl font-bold tracking-tight">Không tìm thấy trang</h1>
+    <p class="text-muted-foreground max-w-md">
+      Trang bạn tìm không tồn tại, đã bị xóa, hoặc bạn không có quyền xem.
+    </p>
+    <a href={user ? '/decks' : '/'} class={buttonVariants({ className: 'mt-2' })}>
+      {user ? 'Về danh sách bộ từ' : 'Về trang chủ'}
+    </a>
+  </main>
+</BaseLayout>

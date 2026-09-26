@@ -1,0 +1,86 @@
+---
+import { ClipboardCheck, GraduationCap, Upload } from 'lucide-react'
+import DeckProgressBar from '@/components/deck/DeckProgressBar.astro'
+import { buttonVariants } from '@/components/ui/button'
+import CardTable from '@/islands/CardTable'
+import DeckFormDialog from '@/islands/DeckFormDialog'
+import DeleteDeckButton from '@/islands/DeleteDeckButton'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { Card, Deck } from '@/lib/types'
+
+const { id } = Astro.params
+let deck: Deck
+let cards: Card[]
+try {
+  ;[{ deck }, { cards }] = await Promise.all([
+    serverApi<{ deck: Deck }>(Astro, `/v1/decks/${id}`),
+    serverApi<{ cards: Card[] }>(Astro, `/v1/decks/${id}/cards`),
+  ])
+} catch (err) {
+  if (err instanceof NotFoundError) return Astro.rewrite('/404')
+  throw err
+}
+
+const { progress } = deck
+const toStudy = progress.due + progress.new
+---
+
+<AppLayout
+  title={deck.title}
+  description={deck.description ?? undefined}
+  back={{ href: '/decks', label: 'Bộ từ vựng' }}
+>
+  <Fragment slot="actions">
+    <DeckFormDialog client:idle deck={deck} />
+    <DeleteDeckButton client:idle deckId={deck.id} title={deck.title} cardCount={deck.cardCount} />
+  </Fragment>
+
+  <!-- Tổng quan + nút học -->
+  <section class="bg-card mb-8 grid gap-6 rounded-xl border p-5 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div>
+      <div class="mb-3 flex items-baseline gap-2">
+        <span class="text-3xl font-bold tabular-nums">{deck.cardCount}</span>
+        <span class="text-muted-foreground">từ vựng</span>
+        {progress.due > 0 && (
+          <span class="bg-primary/10 text-primary ml-2 rounded-full px-2.5 py-0.5 text-sm font-medium">
+            {progress.due} thẻ đến hạn ôn
+          </span>
+        )}
+      </div>
+      <DeckProgressBar progress={progress} showLegend />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      {deck.cardCount > 0 ? (
+        <a
+          href={`/decks/${deck.id}/study`}
+          class={buttonVariants({ size: 'lg', className: 'min-w-40' })}
+        >
+          <GraduationCap /> {toStudy > 0 ? `Học ngay (${toStudy})` : 'Học lại'}
+        </a>
+      ) : (
+        <span class={buttonVariants({ size: 'lg', className: 'pointer-events-none opacity-50' })}>
+          <GraduationCap /> Học ngay
+        </span>
+      )}
+      <span
+        class={buttonVariants({
+          size: 'lg',
+          variant: 'outline',
+          className: 'pointer-events-none opacity-50',
+        })}
+        title="Chế độ trắc nghiệm sẽ có ở F11"
+      >
+        <ClipboardCheck /> Kiểm tra
+      </span>
+      <a
+        href={`/decks/${deck.id}/import`}
+        class={buttonVariants({ size: 'lg', variant: 'outline' })}
+      >
+        <Upload /> Nhập CSV
+      </a>
+    </div>
+  </section>
+
+  <CardTable client:load deckId={deck.id} language={deck.language} initialCards={cards} />
+</AppLayout>

@@ -13,6 +13,10 @@ const MESSAGES: Record<string, string> = {
   invalid_current_password: 'Mật khẩu hiện tại không đúng.',
   unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   invalid_refresh_token: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  not_found: 'Không tìm thấy dữ liệu. Có thể nó đã bị xóa.',
+  card_duplicate: 'Từ này đã có trong bộ từ.',
+  import_empty: 'File không có dòng dữ liệu nào.',
+  import_too_large: 'File quá lớn: mỗi lần chỉ nhập tối đa 2.000 dòng.',
   // Mã lỗi API gắn vào /login?error=… sau khi đăng nhập Google thất bại
   google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
   google_unavailable: 'Đăng nhập bằng Google hiện chưa được bật.',

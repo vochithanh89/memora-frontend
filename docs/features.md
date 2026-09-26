@@ -70,17 +70,20 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 - **`FlashcardSession` (island):**
   - Lật thẻ bằng CSS 3D.
-  - Phím tắt: Space để lật, ← / → để chuyển thẻ.
-  - Xáo trộn thẻ.
-  - Hai nút "Đã nhớ" / "Chưa nhớ".
+  - Phím tắt: Space / Enter để lật, ← / → để chuyển thẻ, 1 = "Chưa nhớ", 2 = "Đã nhớ", P để phát âm.
+  - Xáo trộn các thẻ chưa chấm.
+  - Hai nút "Đã nhớ" / "Chưa nhớ", chỉ bấm được sau khi đã lật thẻ.
 - **Gửi kết quả:**
-  - Đo `responseMs` từ lúc lật thẻ đến lúc bấm nút.
+  - Đo `responseMs` từ lúc thẻ hiện ra đến lúc lật (thời gian nhớ lại). Kế hoạch ban đầu đo từ lúc lật đến lúc bấm, nhưng khoảng đó chỉ là thời gian quyết định, không phản ánh trí nhớ.
   - Gửi `POST /reviews` kèm `clientReviewId` (uuid) để chống ghi trùng.
   - Khóa nút trong lúc đang gửi.
 - **Màn kết thúc phiên:** thống kê số thẻ nhớ / chưa nhớ, có nút học lại các thẻ chưa nhớ.
 - **Phát âm:** `lib/tts.ts` dùng `speechSynthesis`, chọn giọng theo `deck.language`.
 - **Review today:** `review.astro` dùng lại `FlashcardSession` với nguồn thẻ từ `GET /reviews/due`.
-- **Nhắc ôn tập:** badge số thẻ đến hạn ở sidebar (`stores/dueCount`, cập nhật sau mỗi lượt ôn) và banner nhắc ôn tập.
+- **Nhắc ôn tập:**
+  - Badge số thẻ đến hạn ở sidebar, do `AppLayout` render SSR nên cập nhật khi chuyển trang; chưa cần nanostore.
+  - Banner nhắc ôn tập trên dashboard.
+- **Học tự do:** `?mode=all` học toàn bộ thẻ của deck, bỏ qua lịch và giới hạn từ mới. Được gợi ý khi deck không còn thẻ để học.
 - **Tiến độ cơ bản (bắt buộc theo đề tài):**
   - Mỗi thẻ deck (grid ở `decks/index.astro`) và trang chi tiết deck có thanh tiến độ và số từ chưa học / chưa nhớ / đã nhớ, lấy từ trường `progress` của API.
   - `CardTable` có cột trạng thái theo từng từ (badge Chưa học / Chưa nhớ / Đã nhớ).

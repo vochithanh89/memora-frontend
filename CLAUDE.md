@@ -26,7 +26,16 @@ Workspace gốc gọi các script bên dưới theo đúng tên, nên không đ�
 | `npm run cf-typegen`                              | `wrangler types` — chạy lại sau khi sửa `wrangler.jsonc` hoặc `.dev.vars` |
 | `npx shadcn@latest add <component>`               | Thêm component shadcn vào `src/components/ui/`                            |
 
-Playwright (`npm run test:e2e`) sẽ được thêm ở F5.
+**E2E (`npm run test:e2e`, Playwright, thư mục `e2e/`):**
+
+- Chỉ chạy trên máy dev, không chạy trong CI vì cần cả repo API:
+  1. `npm run db:seed` (tạo tài khoản demo `demo@memora.local` / `demo1234`).
+  2. `npm run dev` ở workspace gốc.
+  3. `npm run test:e2e`.
+- Dùng Edge cài sẵn (`channel: 'msedge'`, đổi bằng `E2E_BROWSER_CHANNEL`).
+- Sau mỗi lần chuyển trang phải gọi `open()` / `hydrated()` để chờ island hydrate xong. Điền form trước lúc đó thì React hydrate sẽ ghi đè giá trị vừa điền.
+- Test tự tạo và xóa deck riêng, học bằng `?mode=all` để không phụ thuộc giới hạn từ mới mỗi ngày.
+- Ảnh chụp màn hình nằm trong `test-results/screens/` (đã gitignore).
 
 Chạy local:
 
@@ -44,6 +53,9 @@ Deploy:
 - **Gọi API:**
   - Từ trình duyệt: `api()` trong `src/lib/api.ts`, luôn đi qua `/api/...`. Không gọi thẳng domain của API.
   - Từ server (frontmatter `.astro`, middleware): `callApi()` trong `src/lib/server-api.ts`.
+  - Trang `.astro` lấy dữ liệu bằng `serverApi<T>(Astro, path)` (`src/lib/server-fetch.ts`):
+    - Hàm này dùng `Astro.locals.apiCookie`, tức cookie đã được middleware cập nhật nếu vừa refresh token. Không đọc thẳng header Cookie của request.
+    - API trả 404 thì hàm ném `NotFoundError`; trang bắt lỗi rồi `return Astro.rewrite('/404')`.
   - `src/pages/api/[...path].ts` là proxy trong suốt: giữ nguyên status, header và `Set-Cookie`.
 - **UI:**
   - Dùng component shadcn trong `src/components/ui/`, không tự viết lại button / input / dialog.
@@ -53,6 +65,13 @@ Deploy:
   - Toast dùng `sonner` (`toast()`); `<Toaster>` đã có sẵn trong `BaseLayout`.
 - **Layout:**
   - `BaseLayout` (html / head) → `AppLayout` (sidebar, cho trang cần đăng nhập) / `AuthLayout`.
+  - `AppLayout` nhận các props:
+    - `title`, `description`
+    - `back` (link quay lại)
+    - `hideTitle`
+    - slot `actions` (nút bên phải tiêu đề)
+  - `AppLayout` tự lấy số thẻ đến hạn để hiện badge trên menu, render SSR và cập nhật khi chuyển trang.
+  - Trạng thái học của từ (chưa học / chưa nhớ / đã nhớ): nhãn và màu lấy từ `STATUS_META` (`src/lib/status.ts`), dùng chung cho badge, thanh tiến độ và chú thích.
   - `AuthLayout` chia hai cột: panel thương hiệu (chỉ hiện từ `lg`) và cột form.
   - Form auth không bọc Card: dùng `AuthHeader` (tiêu đề) hoặc `AuthStatus` (màn trạng thái có icon) trong `src/components/form/auth-parts.tsx`.
 - **Token:**
@@ -87,7 +106,7 @@ Deploy:
   - Màu lấy từ CSS variables trong `src/styles/global.css` (`bg-primary`, `text-muted-foreground`…). Không hard-code mã màu.
   - `--primary` là màu xanh của logo; `highlight` là màu vàng ngôi sao, dùng cho streak / điểm nhấn.
 - **Màn học:**
-  - Đo `responseMs` từ lúc lật thẻ đến lúc bấm nút.
+  - Đo `responseMs` **từ lúc thẻ hiện ra đến lúc lật**, tức thời gian nhớ lại nghĩa. API dùng giá trị này để chấm điểm SM-2 (< 3s → 5, < 8s → 4) và làm feature cho mô hình HLR.
   - Gửi kèm `clientReviewId`.
   - Khóa nút trong lúc đang gửi.
 

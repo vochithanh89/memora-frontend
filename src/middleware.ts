@@ -1,4 +1,5 @@
 import { defineMiddleware } from 'astro:middleware'
+import { applySetCookies } from '@/lib/cookies'
 import { resolveSession } from '@/lib/session'
 
 /** Trang xem được khi chưa đăng nhập. */
@@ -24,7 +25,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return next()
   }
 
-  const session = await resolveSession(context.request.headers.get('cookie'))
+  const cookieHeader = context.request.headers.get('cookie')
+  const session = await resolveSession(cookieHeader)
 
   // Tab khác vừa refresh token: tải lại một lần để trình duyệt gửi cookie mới.
   if (session.status === 'retry' && !url.searchParams.has(RETRY_PARAM)) {
@@ -35,6 +37,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const user = session.status === 'authenticated' ? session.user : null
   context.locals.user = user
+  // Nếu vừa refresh token, request gốc vẫn mang access token cũ: trang SSR phải gọi API bằng
+  // cookie đã cập nhật (xem `serverApi()`).
+  context.locals.apiCookie = applySetCookies(
+    cookieHeader,
+    session.status === 'retry' ? [] : session.setCookies,
+  )
 
   let response: Response
   if (!user && !PUBLIC_PATHS.has(path)) {

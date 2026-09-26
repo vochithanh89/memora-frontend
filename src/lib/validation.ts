@@ -20,6 +20,33 @@ export const nameSchema = z
   .min(1, 'Vui lòng nhập tên')
   .max(100, 'Tên tối đa 100 ký tự')
 
+/** Chuỗi tùy chọn: trim, rỗng → null. */
+const optionalText = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} tối đa ${max} ký tự`)
+    .transform((v) => v || null)
+
+export const DECK_LANGUAGES = [
+  { value: 'en', label: 'Tiếng Anh (Mỹ)' },
+  { value: 'en-GB', label: 'Tiếng Anh (Anh)' },
+] as const
+
+export const deckSchema = z.object({
+  title: z.string().trim().min(1, 'Vui lòng nhập tên bộ từ').max(120, 'Tên tối đa 120 ký tự'),
+  description: optionalText(500, 'Mô tả'),
+  language: z.string().min(1),
+})
+
+export const cardSchema = z.object({
+  word: z.string().trim().min(1, 'Vui lòng nhập từ').max(100, 'Từ tối đa 100 ký tự'),
+  meaning: z.string().trim().min(1, 'Vui lòng nhập nghĩa').max(500, 'Nghĩa tối đa 500 ký tự'),
+  ipa: optionalText(100, 'Phiên âm'),
+  partOfSpeech: optionalText(40, 'Loại từ'),
+  example: optionalText(500, 'Ví dụ'),
+})
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Vui lòng nhập mật khẩu'),

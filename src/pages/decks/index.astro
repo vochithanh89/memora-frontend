@@ -1,8 +1,141 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import { BookOpen, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import DeckCard from '@/components/deck/DeckCard.astro'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import DeckFormDialog from '@/islands/DeckFormDialog'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { serverApi } from '@/lib/server-fetch'
+import type { DeckList } from '@/lib/types'
+
+const PAGE_SIZE = 12
+const SORTS = [
+  { value: 'updated', label: 'Mới cập nhật' },
+  { value: 'created', label: 'Mới tạo' },
+  { value: 'title', label: 'Tên A–Z' },
+] as const
+
+const params = Astro.url.searchParams
+const q = params.get('q')?.trim() ?? ''
+const sort = SORTS.some((s) => s.value === params.get('sort')) ? params.get('sort')! : 'updated'
+const page = Math.max(1, Number(params.get('page')) || 1)
+
+const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort })
+if (q) query.set('q', q)
+const { items, total } = await serverApi<DeckList>(Astro, `/v1/decks?${query}`)
+const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+/** Link giữ nguyên các tham số lọc hiện tại, chỉ đổi những giá trị truyền vào. */
+const hrefWith = (changes: Record<string, string | number>) => {
+  const next = new URLSearchParams({ sort, ...(q ? { q } : {}), page: String(page) })
+  for (const [key, value] of Object.entries(changes)) next.set(key, String(value))
+  if (next.get('page') === '1') next.delete('page')
+  if (next.get('sort') === 'updated') next.delete('sort')
+  const qs = next.toString()
+  return qs ? `/decks?${qs}` : '/decks'
+}
 ---
 
 <AppLayout title="Bộ từ vựng">
-  <ComingSoon feature="F3" />
+  <DeckFormDialog client:idle slot="actions" />
+
+  <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <form method="get" class="relative sm:w-80" role="search">
+      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Tìm bộ từ…"
+        aria-label="Tìm bộ từ"
+        class="border-input focus-visible:border-ring focus-visible:ring-ring/50 h-8 w-full rounded-lg border bg-transparent py-1 pr-2.5 pl-8 text-sm outline-none focus-visible:ring-3"
+      />
+      {sort !== 'updated' && <input type="hidden" name="sort" value={sort} />}
+    </form>
+    <nav class="flex gap-1" aria-label="Sắp xếp">
+      {SORTS.map((s) => (
+        <a
+          href={hrefWith({ sort: s.value, page: 1 })}
+          aria-current={s.value === sort ? 'true' : undefined}
+          class={buttonVariants({
+            size: 'sm',
+            variant: s.value === sort ? 'secondary' : 'ghost',
+          })}
+        >
+          {s.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+
+  {items.length > 0 ? (
+    <>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {items.map((deck) => (
+          <DeckCard deck={deck} />
+        ))}
+      </div>
+      {totalPages > 1 && (
+        <nav class="mt-8 flex items-center justify-center gap-2" aria-label="Phân trang">
+          <a
+            href={hrefWith({ page: page - 1 })}
+            aria-disabled={page <= 1}
+            class={buttonVariants({
+              variant: 'outline',
+              size: 'sm',
+              className: page <= 1 ? 'pointer-events-none opacity-50' : '',
+            })}
+          >
+            <ChevronLeft /> Trước
+          </a>
+          <span class="text-muted-foreground text-sm tabular-nums">
+            Trang {page}/{totalPages}
+          </span>
+          <a
+            href={hrefWith({ page: page + 1 })}
+            aria-disabled={page >= totalPages}
+            class={buttonVariants({
+              variant: 'outline',
+              size: 'sm',
+              className: page >= totalPages ? 'pointer-events-none opacity-50' : '',
+            })}
+          >
+            Sau <ChevronRight />
+          </a>
+        </nav>
+      )}
+    </>
+  ) : (
+    <Empty className="border border-dashed py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <BookOpen />
+        </EmptyMedia>
+        <EmptyTitle>
+          {q ? `Không tìm thấy bộ từ nào khớp “${q}”` : 'Bạn chưa có bộ từ nào'}
+        </EmptyTitle>
+        <EmptyDescription>
+          {q
+            ? 'Thử từ khóa khác hoặc xóa bộ lọc.'
+            : 'Tạo bộ từ đầu tiên, rồi thêm từ vựng để bắt đầu học.'}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        {q ? (
+          <a href="/decks" class={buttonVariants({ variant: 'outline' })}>
+            Xóa bộ lọc
+          </a>
+        ) : (
+          <DeckFormDialog client:idle />
+        )}
+      </EmptyContent>
+    </Empty>
+  )}
 </AppLayout>

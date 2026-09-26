@@ -1,13 +1,134 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import { ArrowRight, BookOpen, Flame, Repeat, Target, Trophy } from 'lucide-react'
+import DeckCard from '@/components/deck/DeckCard.astro'
+import DeckProgressBar from '@/components/deck/DeckProgressBar.astro'
+import { buttonVariants } from '@/components/ui/button'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { serverApi } from '@/lib/server-fetch'
+import type { DeckList, Overview } from '@/lib/types'
 
 const user = Astro.locals.user!
+const [stats, recent] = await Promise.all([
+  serverApi<Overview>(Astro, '/v1/stats/overview'),
+  serverApi<DeckList>(Astro, '/v1/decks?limit=3&sort=updated'),
+])
+
+const tiles = [
+  {
+    label: 'Chuỗi ngày học',
+    value: `${stats.streakDays} ngày`,
+    hint: stats.reviewsToday > 0 ? `Hôm nay đã ôn ${stats.reviewsToday} lượt` : 'Hôm nay chưa học',
+    icon: Flame,
+    iconClass: 'bg-highlight/20 text-foreground',
+  },
+  {
+    label: 'Từ đã nhớ',
+    value: stats.mastered,
+    hint: `Trên ${stats.learned} từ đã học`,
+    icon: Trophy,
+    iconClass: 'bg-success/15 text-success',
+  },
+  {
+    label: 'Tỉ lệ nhớ đúng',
+    value: stats.accuracy === null ? '—' : `${Math.round(stats.accuracy * 100)}%`,
+    hint: `${stats.totalReviews} lượt ôn`,
+    icon: Target,
+    iconClass: 'bg-primary/10 text-primary',
+  },
+  {
+    label: 'Tổng số từ',
+    value: stats.totalCards,
+    hint: `Trong ${stats.deckCount} bộ từ`,
+    icon: BookOpen,
+    iconClass: 'bg-muted text-foreground',
+  },
+]
 ---
 
-<AppLayout title="Tổng quan">
-  <p class="text-muted-foreground mb-6">
-    Xin chào, <span class="text-foreground font-medium">{user.name}</span>!
-  </p>
-  <ComingSoon feature="F9" />
+<AppLayout title={`Xin chào, ${user.name}!`} description="Tiến độ học từ vựng của bạn">
+  <!-- Nhắc ôn tập -->
+  {stats.due > 0 ? (
+    <section class="bg-primary text-primary-foreground mb-8 flex flex-col gap-4 rounded-xl p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-3">
+        <span class="grid size-11 place-items-center rounded-lg bg-white/15">
+          <Repeat className="size-5" />
+        </span>
+        <div>
+          <p class="font-semibold">Có {stats.due} thẻ đến hạn ôn</p>
+          <p class="text-sm opacity-90">Ôn ngay trước khi quên — chỉ mất vài phút.</p>
+        </div>
+      </div>
+      <a
+        href="/review"
+        class={buttonVariants({
+          variant: 'secondary',
+          className: 'text-primary bg-white hover:bg-white/90',
+        })}
+      >
+        Ôn tập ngay <ArrowRight />
+      </a>
+    </section>
+  ) : (
+    stats.totalCards > 0 && (
+      <p class="bg-success/10 text-foreground mb-8 rounded-xl px-5 py-4 text-sm">
+        🎉 Không còn thẻ nào đến hạn. Học thêm từ mới trong các bộ từ bên dưới nhé.
+      </p>
+    )
+  )}
+
+  <!-- Ô số liệu -->
+  <section class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Số liệu học tập">
+    {tiles.map(({ label, value, hint, icon: Icon, iconClass }) => (
+      <div class="bg-card rounded-xl border p-5">
+        <div class="flex items-center justify-between">
+          <p class="text-muted-foreground text-sm">{label}</p>
+          <span class:list={['grid size-9 place-items-center rounded-lg', iconClass]}>
+            <Icon className="size-4.5" />
+          </span>
+        </div>
+        <p class="mt-2 text-3xl font-bold tabular-nums">{value}</p>
+        <p class="text-muted-foreground mt-1 text-xs">{hint}</p>
+      </div>
+    ))}
+  </section>
+
+  <!-- Tiến độ tổng -->
+  {stats.totalCards > 0 && (
+    <section class="bg-card mb-8 rounded-xl border p-5">
+      <h2 class="mb-3 font-semibold">Tiến độ tất cả bộ từ</h2>
+      <DeckProgressBar
+        progress={{
+          new: stats.new,
+          learning: stats.learned - stats.mastered,
+          mastered: stats.mastered,
+          due: stats.due,
+        }}
+        showLegend
+      />
+    </section>
+  )}
+
+  <!-- Bộ từ gần đây -->
+  <section>
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="font-semibold">Bộ từ gần đây</h2>
+      <a href="/decks" class="text-primary text-sm font-medium hover:underline">
+        Xem tất cả
+      </a>
+    </div>
+    {recent.items.length > 0 ? (
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {recent.items.map((deck) => (
+          <DeckCard deck={deck} />
+        ))}
+      </div>
+    ) : (
+      <div class="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
+        Chưa có bộ từ nào.{' '}
+        <a href="/decks" class="text-primary font-medium hover:underline">
+          Tạo bộ từ đầu tiên
+        </a>
+      </div>
+    )}
+  </section>
 </AppLayout>

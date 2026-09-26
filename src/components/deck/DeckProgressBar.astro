@@ -1,0 +1,42 @@
+---
+import { STATUS_META } from '@/lib/status'
+import type { CardStatus, DeckProgress } from '@/lib/types'
+
+interface Props {
+  progress: DeckProgress
+  /** Hiện chú thích số lượng bên dưới thanh */
+  showLegend?: boolean
+  class?: string
+}
+
+const { progress, showLegend = false, class: className } = Astro.props
+const total = progress.new + progress.learning + progress.mastered
+const order: CardStatus[] = ['mastered', 'learning', 'new']
+const segments = order.map((status) => ({ status, count: progress[status] }))
+---
+
+<div class={className}>
+  <div
+    class="bg-muted flex h-2 w-full overflow-hidden rounded-full"
+    role="img"
+    aria-label={`Đã nhớ ${progress.mastered}, chưa nhớ ${progress.learning}, chưa học ${progress.new}`}
+  >
+    {total > 0 &&
+      segments.map(({ status, count }) =>
+        count > 0 ? (
+          <div class={STATUS_META[status].bar} style={`width: ${(count / total) * 100}%`} />
+        ) : null,
+      )}
+  </div>
+  {showLegend && (
+    <ul class="text-muted-foreground mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {segments.map(({ status, count }) => (
+        <li class="flex items-center gap-1.5">
+          <span class:list={['size-2.5 rounded-full', STATUS_META[status].bar]} />
+          {STATUS_META[status].label}
+          <span class="text-foreground font-medium tabular-nums">{count}</span>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>

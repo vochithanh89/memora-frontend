@@ -1,0 +1,23 @@
+---
+import CardImport from '@/islands/CardImport'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { Deck } from '@/lib/types'
+
+const { id } = Astro.params
+let deck: Deck
+try {
+  ;({ deck } = await serverApi<{ deck: Deck }>(Astro, `/v1/decks/${id}`))
+} catch (err) {
+  if (err instanceof NotFoundError) return Astro.rewrite('/404')
+  throw err
+}
+---
+
+<AppLayout
+  title="Nhập từ vựng hàng loạt"
+  description={`Thêm nhiều từ vào “${deck.title}” từ file CSV hoặc bảng tính.`}
+  back={{ href: `/decks/${deck.id}`, label: deck.title }}
+>
+  <CardImport client:load deckId={deck.id} />
+</AppLayout>

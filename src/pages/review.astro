@@ -1,8 +1,51 @@
 ---
-import ComingSoon from '@/components/ComingSoon.astro'
+import { CalendarCheck } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty'
+import FlashcardSession from '@/islands/FlashcardSession'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { serverApi } from '@/lib/server-fetch'
+import type { StudyCard } from '@/lib/types'
+
+const { cards } = await serverApi<{ cards: StudyCard[] }>(Astro, '/v1/reviews/due?limit=100')
 ---
 
-<AppLayout title="Ôn tập hôm nay">
-  <ComingSoon feature="F5" />
+<AppLayout
+  title="Ôn tập hôm nay"
+  description={cards.length > 0 ? `${cards.length} thẻ đến hạn trên tất cả bộ từ` : undefined}
+>
+  {cards.length > 0 ? (
+    <FlashcardSession
+      client:load
+      cards={cards}
+      language="en"
+      backHref="/dashboard"
+      backLabel="Về trang tổng quan"
+    />
+  ) : (
+    <Empty className="border border-dashed py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <CalendarCheck />
+        </EmptyMedia>
+        <EmptyTitle>Không có thẻ nào cần ôn</EmptyTitle>
+        <EmptyDescription>
+          Bạn đã ôn hết các thẻ đến hạn. Học thêm từ mới trong các bộ từ, Memora sẽ nhắc khi đến lúc
+          ôn lại.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <a href="/decks" class={buttonVariants()}>
+          Đến bộ từ vựng
+        </a>
+      </EmptyContent>
+    </Empty>
+  )}
 </AppLayout>
