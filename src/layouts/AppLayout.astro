@@ -1,7 +1,6 @@
 ---
-import { ArrowLeft, BookOpen, LayoutDashboard, Repeat, UserRound } from 'lucide-react'
+import { ArrowLeft, BookOpen, LayoutDashboard, Library, Repeat, UserRound } from 'lucide-react'
 import LogoutButton from '@/islands/LogoutButton'
-import { serverApi } from '@/lib/server-fetch'
 import BaseLayout from './BaseLayout.astro'
 
 interface Props {
@@ -19,14 +18,13 @@ const path = Astro.url.pathname
 // Middleware đã chặn các trang dùng layout này khi chưa đăng nhập.
 const user = Astro.locals.user!
 
-// Badge số thẻ đến hạn trên menu; lỗi thì bỏ qua badge, không làm hỏng trang.
-const dueCount = await serverApi<{ count: number }>(Astro, '/v1/reviews/due/count')
-  .then((r) => r.count)
-  .catch(() => 0)
+// Badge số thẻ đến hạn trên menu — middleware đã gọi sẵn song song với dữ liệu của trang.
+const dueCount = await Astro.locals.dueCount
 
 const nav = [
   { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard, badge: 0 },
   { href: '/decks', label: 'Bộ từ vựng', icon: BookOpen, badge: 0 },
+  { href: '/library', label: 'Thư viện', icon: Library, badge: 0 },
   { href: '/review', label: 'Ôn tập hôm nay', icon: Repeat, badge: dueCount },
   { href: '/profile', label: 'Hồ sơ', icon: UserRound, badge: 0 },
 ]
@@ -35,7 +33,12 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
 
 <BaseLayout title={title}>
   <div class="flex min-h-dvh flex-col md:flex-row">
-    <aside class="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col border-b md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0">
+    <!-- Sidebar đứng yên khi chuyển trang, chỉ phần nội dung có hiệu ứng -->
+    <aside
+      transition:name="app-sidebar"
+      transition:animate="none"
+      class="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col border-b md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0"
+    >
       <a href="/dashboard" class="flex items-center gap-2 px-4 py-4 text-lg font-semibold">
         <img src="/logo.png" alt="" class="size-8" />
         Memora

@@ -7,7 +7,7 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 ## Tài liệu
 
 - [docs/architecture.md](docs/architecture.md) — quyết định kỹ thuật, cấu trúc thư mục.
-- [docs/features.md](docs/features.md) — chức năng F0–F11 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
+- [docs/features.md](docs/features.md) — chức năng F0–F12 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
 - [docs/deploy.md](docs/deploy.md) — CI/CD và phát hành.
 - `docs/logo.png` — logo gốc, bản đang dùng nằm ở `public/logo.png`.
 - Tài liệu Astro: https://docs.astro.build (routing, middleware, framework components, styling).
@@ -29,11 +29,12 @@ Workspace gốc gọi các script bên dưới theo đúng tên, nên không đ�
 **E2E (`npm run test:e2e`, Playwright, thư mục `e2e/`):**
 
 - Chỉ chạy trên máy dev, không chạy trong CI vì cần cả repo API:
-  1. `npm run db:seed` (tạo tài khoản demo `demo@memora.local` / `demo1234`).
+  1. `npm run db:seed` (tạo tài khoản demo `demo@memora.local` / `demo1234` và thư viện bộ từ mẫu).
   2. `npm run dev` ở workspace gốc.
   3. `npm run test:e2e`.
 - Dùng Edge cài sẵn (`channel: 'msedge'`, đổi bằng `E2E_BROWSER_CHANNEL`).
-- Sau mỗi lần chuyển trang phải gọi `open()` / `hydrated()` để chờ island hydrate xong. Điền form trước lúc đó thì React hydrate sẽ ghi đè giá trị vừa điền.
+- Helper chung nằm ở `e2e/helpers.ts` (`login`, `open`, `hydrated`). Sau mỗi lần chuyển trang phải gọi `open()` / `hydrated()` để chờ island hydrate xong. Điền form trước lúc đó thì React hydrate sẽ ghi đè giá trị vừa điền.
+- Khi bấm link (ClientRouter), URL đổi bất đồng bộ: `await expect(page).toHaveURL(...)` trước khi đọc `page.url()`.
 - Test tự tạo và xóa deck riêng, học bằng `?mode=all` để không phụ thuộc giới hạn từ mới mỗi ngày.
 - Ảnh chụp màn hình nằm trong `test-results/screens/` (đã gitignore).
 
@@ -45,7 +46,8 @@ Chạy local:
 
 Deploy:
 
-- Môi trường wrangler được chọn **lúc build** qua `CLOUDFLARE_ENV=staging`, không dùng `wrangler deploy --env`.
+- Chỉ có production, không có staging. Push vào `main` là deploy; Service Binding `API` trỏ tới Worker `api`.
+- Biến runtime (nếu có) đặt trên Cloudflare Dashboard, `keep_vars: true` giữ chúng khi deploy. Secrets của CI để ở mức repository trên GitHub.
 - Adapter được cấu hình `session: false` và `imageService: 'passthrough'`, nên không có binding KV `SESSION` hay `IMAGES`. Nếu cần dùng hai tính năng này thì phải thêm binding tương ứng.
 
 ## Quy tắc code
@@ -70,8 +72,9 @@ Deploy:
     - `back` (link quay lại)
     - `hideTitle`
     - slot `actions` (nút bên phải tiêu đề)
-  - `AppLayout` tự lấy số thẻ đến hạn để hiện badge trên menu, render SSR và cập nhật khi chuyển trang.
+  - Badge số thẻ đến hạn trên menu: middleware gọi API sớm (`Astro.locals.dueCount`, là một Promise) để chạy song song với dữ liệu của trang; `AppLayout` chỉ `await`. Dữ liệu riêng của trang nên lấy song song bằng `Promise.all`.
   - Trạng thái học của từ (chưa học / chưa nhớ / đã nhớ): nhãn và màu lấy từ `STATUS_META` (`src/lib/status.ts`), dùng chung cho badge, thanh tiến độ và chú thích.
+  - Trình độ CEFR: tên hiển thị và màu badge lấy từ `LEVEL_NAMES` / `LEVEL_BADGE` (`src/lib/levels.ts`), dùng ở Hồ sơ và Thư viện.
   - `AuthLayout` chia hai cột: panel thương hiệu (chỉ hiện từ `lg`) và cột form.
   - Form auth không bọc Card: dùng `AuthHeader` (tiêu đề) hoặc `AuthStatus` (màn trạng thái có icon) trong `src/components/form/auth-parts.tsx`.
 - **Token:**
@@ -102,6 +105,13 @@ Deploy:
 - **Mặc định dùng `.astro` render SSR.** Chỉ dùng React island (`src/islands/`) khi thật sự cần tương tác. Ưu tiên `client:visible` / `client:idle` hơn `client:load`.
 - **State:** state dùng chung giữa các island để trong `src/stores/` (nanostores). Không dùng Redux hay React Context xuyên island.
 - **Routing:** theo file trong `src/pages/`. Search và phân trang lưu trên query string để SSR được.
+- **Chuyển trang kiểu SPA:** `<ClientRouter />` trong `BaseLayout`, kèm `prefetch` (tải sẵn khi rê chuột).
+  - Bấm link thì tải HTML trang mới rồi thay DOM, không reload. Server vẫn render từng trang, middleware vẫn chạy.
+  - Link phải là điều hướng thật (tới `/api/...`, vd `GoogleButton`) cần có `data-astro-reload`.
+  - Link không được tải sẵn (gọi là có tác dụng phụ) cần có `data-astro-prefetch="false"`.
+  - Island bị gỡ và hydrate lại sau mỗi lần chuyển trang, nên listener toàn cục (vd `keydown`) phải dọn trong cleanup của `useEffect`.
+  - Phần tử cần giữ qua các trang dùng `transition:persist` (vd `<Toaster>`). Sidebar dùng `transition:animate="none"` để đứng yên.
+  - `NavigationProgress` (trong `BaseLayout`) hiện thanh tiến trình ở mép trên và con trỏ `progress` khi chuyển trang mất hơn 120ms (sự kiện `astro:before-preparation` → `astro:after-swap`).
 - **Style:**
   - Màu lấy từ CSS variables trong `src/styles/global.css` (`bg-primary`, `text-muted-foreground`…). Không hard-code mã màu.
   - `--primary` là màu xanh của logo; `highlight` là màu vàng ngôi sao, dùng cho streak / điểm nhấn.
@@ -117,5 +127,4 @@ Deploy:
 - Không commit `.dev.vars`, `.env*`, `.wrangler/`, `dist/`. Commit `worker-configuration.d.ts`.
 - CI/CD:
   - PR chạy check.
-  - Merge vào `main` deploy staging.
-  - Tag `v*` deploy production. Chi tiết xem [docs/deploy.md](docs/deploy.md).
+  - Push vào `main` deploy thẳng production (không có staging). Chi tiết xem [docs/deploy.md](docs/deploy.md).

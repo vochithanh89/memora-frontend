@@ -1,6 +1,6 @@
 # Memora Frontend — Lộ trình chức năng
 
-Các chức năng F0–F11 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Các chức năng F0–F12 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
 ## Thứ tự
@@ -25,10 +25,9 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
   - `src/lib/api.ts`: wrapper `fetch` xử lý lỗi chung.
 - **CI/CD:**
   - PR: lint, `astro check`, test.
-  - Merge vào `main`: deploy staging.
-  - Tag `v*`: deploy production.
+  - Push vào `main`: deploy production (không có staging).
 
-**Hoàn thành khi:** trang staging gọi được `/api/v1/health`.
+**Hoàn thành khi:** trang production gọi được `/api/v1/health`.
 
 ## F1 — Xác thực
 
@@ -130,6 +129,19 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
 - **Màn kết quả:** điểm (x/y, %), danh sách câu sai kèm đáp án đúng, nút "Làm lại các câu sai" và "Học lại bằng flashcard".
 - **Lối vào:** nút "Kiểm tra" trên trang chi tiết deck, cạnh nút "Học". Deck có dưới 2 thẻ thì khóa nút và giải thích lý do.
 - **Test:** E2E một bài trắc nghiệm ngắn (chọn đáp án, xem kết quả, tiến độ deck thay đổi).
+
+## F12 — Thư viện bộ từ mẫu ✅
+
+- **Menu:** mục "Thư viện" trên sidebar.
+- **`/library`:**
+  - Lọc theo trình độ A1–C2 (query `?level=`). Xem "Tất cả" thì nhóm theo trình độ, trình độ của người dùng xếp lên đầu.
+  - Mỗi bộ hiện 4 từ mẫu, nút "Thêm" và "Xem trước". Bộ đã thêm thì hiện "Đã thêm" kèm nút "Học".
+- **`/library/[id]`:** xem toàn bộ từ (từ, IPA, loại từ, nghĩa, ví dụ) trước khi thêm.
+- **`AddLibraryDeckButton`:** sao chép bộ từ, hiện toast, rồi chuyển sang deck vừa tạo bằng `navigate()` của ClientRouter.
+- **Lối vào khác:**
+  - Trang Bộ từ vựng: nút "Thư viện có sẵn", và nút "Chọn từ thư viện" khi chưa có bộ nào.
+  - Dashboard: mục "Gợi ý cho trình độ …" (tối đa 3 bộ chưa thêm, theo `user.level`, mặc định A1) khi người học có dưới 5 bộ từ.
+- **Test:** E2E thêm bộ A2 từ thư viện → mở deck → học được ngay → thư viện hiện "Đã thêm".
 
 ## F10 — Hoàn thiện
 

@@ -1,0 +1,63 @@
+---
+// Thanh tiến trình mảnh ở mép trên khi ClientRouter đang tải trang mới.
+// Chỉ hiện nếu chuyển trang lâu hơn SHOW_DELAY_MS, để trang đã prefetch không bị nháy.
+---
+
+<div
+  id="nav-progress"
+  aria-hidden="true"
+  transition:persist="nav-progress"
+  class="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]"
+>
+  <div class="bg-primary h-full w-0 opacity-0 shadow-[0_0_8px_var(--primary)]"></div>
+</div>
+
+<script>
+  const SHOW_DELAY_MS = 120
+  let showTimer: ReturnType<typeof setTimeout> | undefined
+  let active = false
+
+  // Truy vấn lại mỗi lần vì DOM có thể đã được thay sau khi chuyển trang
+  const bar = () => document.querySelector<HTMLElement>('#nav-progress > div')
+
+  function start() {
+    const el = bar()
+    if (!el) return
+    active = true
+    document.documentElement.classList.add('is-navigating')
+    el.style.transition = 'none'
+    el.style.width = '0%'
+    el.style.opacity = '1'
+    // Ép trình duyệt áp trạng thái đầu trước khi chạy hiệu ứng
+    void el.offsetWidth
+    // Chạy nhanh lúc đầu rồi chậm dần, dừng ở 85% cho tới khi trang mới sẵn sàng
+    el.style.transition = 'width 8s cubic-bezier(0.1, 0.7, 0.2, 1)'
+    el.style.width = '85%'
+  }
+
+  function done() {
+    clearTimeout(showTimer)
+    document.documentElement.classList.remove('is-navigating')
+    const el = bar()
+    if (!el || !active) return
+    active = false
+    el.style.transition = 'width 200ms ease-out, opacity 300ms ease 200ms'
+    el.style.width = '100%'
+    el.style.opacity = '0'
+  }
+
+  document.addEventListener('astro:before-preparation', () => {
+    clearTimeout(showTimer)
+    showTimer = setTimeout(start, SHOW_DELAY_MS)
+  })
+  document.addEventListener('astro:after-swap', done)
+  // Điều hướng bị hủy hoặc lỗi (ClientRouter chuyển sang tải lại trang thật)
+  window.addEventListener('pageshow', done)
+</script>
+
+<style is:global>
+  html.is-navigating,
+  html.is-navigating * {
+    cursor: progress;
+  }
+</style>

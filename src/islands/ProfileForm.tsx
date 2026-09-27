@@ -7,18 +7,10 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { api } from '@/lib/api'
 import { LEVELS, type User } from '@/lib/types'
+import { LEVEL_NAMES } from '@/lib/levels'
 import { useForm } from '@/lib/use-form'
 import { useHydrated } from '@/lib/use-hydrated'
 import { profileSchema } from '@/lib/validation'
-
-const LEVEL_LABELS: Record<(typeof LEVELS)[number], string> = {
-  A1: 'A1 — Mới bắt đầu',
-  A2: 'A2 — Sơ cấp',
-  B1: 'B1 — Trung cấp',
-  B2: 'B2 — Trung cao cấp',
-  C1: 'C1 — Cao cấp',
-  C2: 'C2 — Thành thạo',
-}
 
 export default function ProfileForm({ user }: { user: User }) {
   const form = useForm(profileSchema, {
@@ -58,7 +50,7 @@ export default function ProfileForm({ user }: { user: User }) {
             <NativeSelectOption value="">Chưa chọn</NativeSelectOption>
             {LEVELS.map((level) => (
               <NativeSelectOption key={level} value={level}>
-                {LEVEL_LABELS[level]}
+                {level} — {LEVEL_NAMES[level]}
               </NativeSelectOption>
             ))}
           </NativeSelect>

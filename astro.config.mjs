@@ -13,6 +13,9 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough' }),
   integrations: [react()],
   server: { port: 4321 },
+  // Tải sẵn trang khi rê chuột / chạm vào link để chuyển trang gần như tức thì.
+  // Link không được tải sẵn (vd link gây tác dụng phụ) thì thêm `data-astro-prefetch="false"`.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   vite: {
     plugins: [tailwindcss()],
   },

@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  // Top-level = production. `astro dev` cũng dùng cấu hình này.
+  // Chỉ có production, không có staging. `astro dev` cũng dùng cấu hình này.
   "name": "memora-frontend",
   "main": "@astrojs/cloudflare/entrypoints/server",
   "compatibility_date": "2026-08-22",
@@ -12,18 +12,12 @@
   "observability": {
     "enabled": true,
   },
+  // Giữ nguyên biến đặt trên Cloudflare Dashboard khi deploy (chỉ APP_ENV khai báo ở đây)
+  "keep_vars": true,
   "vars": {
     "APP_ENV": "production",
   },
-  // `/api/*` được proxy sang API worker qua Service Binding (cùng account Cloudflare)
-  "services": [{ "binding": "API", "service": "memora-api" }],
-  "env": {
-    "staging": {
-      "name": "memora-frontend-staging",
-      "vars": {
-        "APP_ENV": "staging",
-      },
-      "services": [{ "binding": "API", "service": "memora-api-staging" }],
-    },
-  },
+  // `/api/*` được proxy sang Worker API (`api`, https://api.memora-2ba.workers.dev)
+  // qua Service Binding, cùng account Cloudflare
+  "services": [{ "binding": "API", "service": "api" }],
 }

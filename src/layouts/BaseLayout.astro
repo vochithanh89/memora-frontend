@@ -1,4 +1,6 @@
 ---
+import { ClientRouter } from 'astro:transitions'
+import NavigationProgress from '@/components/NavigationProgress.astro'
 import { Toaster } from '@/components/ui/sonner'
 import '@/styles/global.css'
 
@@ -26,9 +28,17 @@ const fullTitle = title ? `${title} · Memora` : 'Memora'
     <meta name="theme-color" content="#3a6ff0" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <title>{fullTitle}</title>
+    <!--
+      Chuyển trang kiểu SPA: bấm link thì tải HTML trang mới bằng fetch rồi thay DOM, không reload.
+      Server vẫn render từng trang (middleware vẫn kiểm tra phiên). Link cần điều hướng thật
+      (vd /api/...) phải có `data-astro-reload`.
+    -->
+    <ClientRouter />
   </head>
   <body class="bg-background text-foreground min-h-dvh antialiased">
+    <NavigationProgress />
     <slot />
-    <Toaster client:idle richColors position="top-center" />
+    <!-- Giữ nguyên qua các lần chuyển trang để toast không bị mất -->
+    <Toaster client:idle transition:persist="toaster" richColors position="top-center" />
   </body>
 </html>

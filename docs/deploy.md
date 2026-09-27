@@ -1,31 +1,23 @@
 # Deploy memora-frontend
 
+Chỉ có một môi trường là **production**, không có staging.
+
 Pipeline: [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 
-| Sự kiện                     | Việc                                                                          |
-| --------------------------- | ----------------------------------------------------------------------------- |
-| Pull request                | lint, `astro check`, test, build                                              |
-| Push vào `main`             | check → build với `CLOUDFLARE_ENV=staging` → deploy `memora-frontend-staging` |
-| Push tag `v*` (vd `v0.1.0`) | check → build production → deploy `memora-frontend`                           |
+| Sự kiện         | Việc                                            |
+| --------------- | ----------------------------------------------- |
+| Pull request    | lint, `astro check`, test, build                |
+| Push vào `main` | check → build → deploy Worker `memora-frontend` |
 
-Cloudflare Vite plugin chọn môi trường wrangler **lúc build** qua biến `CLOUDFLARE_ENV`. Vì vậy, muốn deploy staging bằng tay thì chạy:
-
-```bash
-CLOUDFLARE_ENV=staging npm run build && npx wrangler deploy
-```
-
-Không dùng `wrangler deploy --env staging`.
+Deploy bằng tay: `npm run build && npx wrangler deploy`.
 
 ## Thiết lập một lần
 
-1. **Deploy `memora-api` trước.** Frontend gọi API qua Service Binding `API`, trỏ tới `memora-api-staging` hoặc `memora-api`, nên Worker API phải tồn tại trước.
-2. **Repository secrets trên GitHub** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`. Có thể dùng chung token với repo API (template **Edit Cloudflare Workers**).
-3. **Environments trên GitHub:** tạo `staging` và `production`. Hiện chưa cần secret riêng; có thể bật **Required reviewers** cho `production`.
+1. **Deploy `memora-api` trước.** Frontend gọi API qua Service Binding `API` tới Worker `api` (https://api.memora-2ba.workers.dev), nên Worker API phải tồn tại trước.
+2. **Repository secrets trên GitHub** (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID`. Có thể dùng chung token với repo API (template **Edit Cloudflare Workers**). Không dùng Environments.
+3. **Biến runtime:** hiện frontend không cần secret nào. Nếu sau này cần thì đặt trên Cloudflare Dashboard (Worker → Settings → Variables and Secrets), không đặt trên GitHub; `"keep_vars": true` trong `wrangler.jsonc` giữ chúng khi deploy.
+4. **Cập nhật API:** URL của frontend sau khi deploy chính là `APP_URL` cần đặt cho Worker `api` và là origin của redirect URI Google (xem `docs/deploy.md` của repo API).
 
-## Phát hành production
+## Phát hành
 
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-Hãy tag repo API trước, sau đó mới tag repo frontend.
+Merge / push vào `main` là lên production. Nếu thay đổi cả API lẫn frontend, push repo API trước.

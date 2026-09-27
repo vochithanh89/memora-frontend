@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware'
 import { applySetCookies } from '@/lib/cookies'
+import { serverApi } from '@/lib/server-fetch'
 import { resolveSession } from '@/lib/session'
 
 /** Trang xem được khi chưa đăng nhập. */
@@ -43,6 +44,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     cookieHeader,
     session.status === 'retry' ? [] : session.setCookies,
   )
+  // Badge "thẻ đến hạn" của AppLayout: bắt đầu gọi ngay để chạy song song với việc trang lấy
+  // dữ liệu, thay vì đợi tới lúc render layout. Lỗi thì coi như 0, không làm hỏng trang.
+  context.locals.dueCount =
+    user && !PUBLIC_PATHS.has(path)
+      ? serverApi<{ count: number }>(context, '/v1/reviews/due/count')
+          .then((r) => r.count)
+          .catch(() => 0)
+      : Promise.resolve(0)
 
   let response: Response
   if (!user && !PUBLIC_PATHS.has(path)) {

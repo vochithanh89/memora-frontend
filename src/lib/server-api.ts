@@ -2,7 +2,7 @@ import { env } from 'cloudflare:workers'
 
 /**
  * Gửi request tới memora-api từ phía server (SSR / proxy).
- * - Production / staging: qua Service Binding `API` (không đi ra Internet).
+ * - Production: qua Service Binding `API` tới Worker `api` (không đi ra Internet).
  * - Dev local: tới `API_DEV_URL` (wrangler dev của memora-api, mặc định :8787).
  *
  * `path` là đường dẫn của API, ví dụ `/v1/health`.

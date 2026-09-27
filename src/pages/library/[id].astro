@@ -1,0 +1,87 @@
+---
+import { Check, GraduationCap } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import AddLibraryDeckButton from '@/islands/AddLibraryDeckButton'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { LibraryCard, LibraryDeck } from '@/lib/types'
+
+const { id } = Astro.params
+let deck: LibraryDeck
+let cards: LibraryCard[]
+try {
+  ;({ deck, cards } = await serverApi<{ deck: LibraryDeck; cards: LibraryCard[] }>(
+    Astro,
+    `/v1/library/${id}`,
+  ))
+} catch (err) {
+  if (err instanceof NotFoundError) return Astro.rewrite('/404')
+  throw err
+}
+---
+
+<AppLayout
+  title={deck.title}
+  description={deck.description}
+  back={{ href: `/library?level=${deck.level}`, label: 'Thư viện bộ từ' }}
+>
+  <Fragment slot="actions">
+    {deck.addedDeckId ? (
+      <a href={`/decks/${deck.addedDeckId}`} class={buttonVariants()}>
+        <Check /> Đã thêm · Mở bộ từ
+      </a>
+    ) : (
+      <AddLibraryDeckButton client:load libraryDeckId={deck.id} title={deck.title} />
+    )}
+  </Fragment>
+
+  <div class="mb-6 flex flex-wrap items-center gap-2 text-sm">
+    <span class:list={['rounded-md px-2 py-0.5 text-xs font-bold', LEVEL_BADGE[deck.level]]}>
+      {deck.level}
+    </span>
+    <span class="text-muted-foreground">
+      {LEVEL_NAMES[deck.level]} · {deck.topic} · {deck.cardCount} từ
+    </span>
+    {deck.addedDeckId && (
+      <a
+        href={`/decks/${deck.addedDeckId}/study`}
+        class={buttonVariants({ size: 'sm', variant: 'outline', className: 'ml-auto' })}
+      >
+        <GraduationCap /> Học ngay
+      </a>
+    )}
+  </div>
+
+  <div class="overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="bg-muted/50 text-muted-foreground text-left">
+        <tr>
+          <th class="w-10 px-3 py-2 font-medium">#</th>
+          <th class="px-3 py-2 font-medium">Từ</th>
+          <th class="px-3 py-2 font-medium">Nghĩa</th>
+          <th class="hidden px-3 py-2 font-medium md:table-cell">Ví dụ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cards.map((card, i) => (
+          <tr class="border-t align-top">
+            <td class="text-muted-foreground px-3 py-2.5 tabular-nums">{i + 1}</td>
+            <td class="px-3 py-2.5">
+              <p class="font-medium">{card.word}</p>
+              <p class="text-muted-foreground text-xs">
+                {[card.ipa, card.partOfSpeech && `(${card.partOfSpeech})`]
+                  .filter(Boolean)
+                  .join(' ')}
+              </p>
+            </td>
+            <td class="px-3 py-2.5">{card.meaning}</td>
+            <td class="text-muted-foreground hidden px-3 py-2.5 italic md:table-cell">
+              {card.example}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</AppLayout>

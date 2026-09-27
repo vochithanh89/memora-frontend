@@ -1,30 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
-
-// Tài khoản demo tạo bởi `npm run db:seed` của memora-api (đã xác thực email)
-const DEMO = { email: 'demo@memora.local', password: 'demo1234' }
-
-/**
- * Chờ các island client:load / client:idle hydrate xong (Astro bỏ thuộc tính `ssr`).
- * Điền form trước lúc đó thì React hydrate sẽ ghi đè giá trị, bấm nút thì chưa có handler.
- */
-async function hydrated(page: Page) {
-  await page.waitForFunction(
-    () => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'),
-  )
-}
-
-async function open(page: Page, url: string) {
-  await page.goto(url)
-  await hydrated(page)
-}
-
-async function login(page: Page) {
-  await open(page, '/login')
-  await page.getByLabel('Email').fill(DEMO.email)
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(DEMO.password)
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click()
-  await expect(page).toHaveURL(/\/dashboard$/)
-}
+import { expect, test } from '@playwright/test'
+import { hydrated, login, open } from './helpers'
 
 test('create a deck, add words, study with flashcards and see progress', async ({ page }) => {
   const deckTitle = `E2E ${Date.now()}`

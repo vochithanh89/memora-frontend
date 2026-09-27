@@ -3,15 +3,23 @@ import { ArrowRight, BookOpen, Flame, Repeat, Target, Trophy } from 'lucide-reac
 import DeckCard from '@/components/deck/DeckCard.astro'
 import DeckProgressBar from '@/components/deck/DeckProgressBar.astro'
 import { buttonVariants } from '@/components/ui/button'
+import LibraryDeckCard from '@/components/library/LibraryDeckCard.astro'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { LEVEL_NAMES } from '@/lib/levels'
 import { serverApi } from '@/lib/server-fetch'
-import type { DeckList, Overview } from '@/lib/types'
+import type { DeckList, LibraryDeck, Overview } from '@/lib/types'
 
 const user = Astro.locals.user!
-const [stats, recent] = await Promise.all([
+// Chưa chọn trình độ thì gợi ý từ A1
+const suggestLevel = user.level ?? 'A1'
+const [stats, recent, library] = await Promise.all([
   serverApi<Overview>(Astro, '/v1/stats/overview'),
   serverApi<DeckList>(Astro, '/v1/decks?limit=3&sort=updated'),
+  serverApi<{ items: LibraryDeck[] }>(Astro, `/v1/library?level=${suggestLevel}`),
 ])
+// Gợi ý bộ từ có sẵn khi người học còn ít bộ từ
+const suggestions =
+  stats.deckCount < 5 ? library.items.filter((d) => !d.addedDeckId).slice(0, 3) : []
 
 const tiles = [
   {
@@ -105,6 +113,30 @@ const tiles = [
         }}
         showLegend
       />
+    </section>
+  )}
+
+  <!-- Gợi ý bộ từ có sẵn theo trình độ -->
+  {suggestions.length > 0 && (
+    <section class="mb-8">
+      <div class="mb-4 flex items-center justify-between gap-4">
+        <div>
+          <h2 class="font-semibold">
+            Gợi ý cho trình độ {suggestLevel} · {LEVEL_NAMES[suggestLevel]}
+          </h2>
+          <p class="text-muted-foreground text-sm">
+            Thêm một bộ từ có sẵn để bắt đầu học ngay, không cần tự nhập từng từ.
+          </p>
+        </div>
+        <a href="/library" class="text-primary shrink-0 text-sm font-medium hover:underline">
+          Xem thư viện
+        </a>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {suggestions.map((deck) => (
+          <LibraryDeckCard deck={deck} />
+        ))}
+      </div>
     </section>
   )}
 

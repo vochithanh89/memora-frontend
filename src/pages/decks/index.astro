@@ -1,5 +1,5 @@
 ---
-import { BookOpen, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Library, Search } from 'lucide-react'
 import DeckCard from '@/components/deck/DeckCard.astro'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -44,7 +44,12 @@ const hrefWith = (changes: Record<string, string | number>) => {
 ---
 
 <AppLayout title="Bộ từ vựng">
-  <DeckFormDialog client:idle slot="actions" />
+  <Fragment slot="actions">
+    <a href="/library" class={buttonVariants({ variant: 'outline' })}>
+      <Library /> Thư viện có sẵn
+    </a>
+    <DeckFormDialog client:idle />
+  </Fragment>
 
   <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <form method="get" class="relative sm:w-80" role="search">
@@ -124,7 +129,7 @@ const hrefWith = (changes: Record<string, string | number>) => {
         <EmptyDescription>
           {q
             ? 'Thử từ khóa khác hoặc xóa bộ lọc.'
-            : 'Tạo bộ từ đầu tiên, rồi thêm từ vựng để bắt đầu học.'}
+            : 'Chọn một bộ từ có sẵn theo trình độ để học ngay, hoặc tự tạo bộ từ của riêng bạn.'}
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -133,7 +138,12 @@ const hrefWith = (changes: Record<string, string | number>) => {
             Xóa bộ lọc
           </a>
         ) : (
-          <DeckFormDialog client:idle />
+          <div class="flex flex-wrap justify-center gap-2">
+            <a href="/library" class={buttonVariants()}>
+              <Library /> Chọn từ thư viện
+            </a>
+            <DeckFormDialog client:idle />
+          </div>
         )}
       </EmptyContent>
     </Empty>

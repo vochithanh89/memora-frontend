@@ -76,6 +76,23 @@ export type StudyQueue = {
   newRemaining: number | null
 }
 
+export type LibraryDeck = {
+  id: string
+  slug: string
+  title: string
+  description: string
+  level: Level
+  topic: string
+  language: string
+  cardCount: number
+  /** Chỉ có ở danh sách: vài từ đầu tiên để xem nhanh */
+  sampleWords?: string[]
+  /** Deck của user đã sao chép từ bộ này; `null` nếu chưa thêm */
+  addedDeckId: string | null
+}
+
+export type LibraryCard = CardFields & { id: string }
+
 export type Overview = {
   deckCount: number
   totalCards: number

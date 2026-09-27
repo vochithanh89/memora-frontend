@@ -1,0 +1,86 @@
+---
+import { Sparkles } from 'lucide-react'
+import LibraryDeckCard from '@/components/library/LibraryDeckCard.astro'
+import { buttonVariants } from '@/components/ui/button'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { LEVEL_NAMES } from '@/lib/levels'
+import { serverApi } from '@/lib/server-fetch'
+import { LEVELS, type Level, type LibraryDeck } from '@/lib/types'
+
+const user = Astro.locals.user!
+const levelParam = Astro.url.searchParams.get('level')
+const level = LEVELS.find((l) => l === levelParam) ?? null
+
+const { items } = await serverApi<{ items: LibraryDeck[] }>(
+  Astro,
+  level ? `/v1/library?level=${level}` : '/v1/library',
+)
+
+// Xem tất cả: nhóm theo trình độ, đưa trình độ của người dùng lên đầu
+const groups = LEVELS.map((l) => ({ level: l, decks: items.filter((d) => d.level === l) }))
+  .filter((g) => g.decks.length > 0)
+  .sort((a, b) => Number(b.level === user.level) - Number(a.level === user.level))
+
+const filterHref = (l: Level | null) => (l ? `/library?level=${l}` : '/library')
+---
+
+<AppLayout
+  title="Thư viện bộ từ"
+  description="Các bộ từ vựng có sẵn theo trình độ — thêm vào bộ từ của bạn và học ngay."
+>
+  <nav class="mb-6 flex flex-wrap gap-1.5" aria-label="Lọc theo trình độ">
+    <a
+      href={filterHref(null)}
+      aria-current={level === null ? 'true' : undefined}
+      class={buttonVariants({ size: 'sm', variant: level === null ? 'secondary' : 'ghost' })}
+    >
+      Tất cả
+    </a>
+    {LEVELS.map((l) => (
+      <a
+        href={filterHref(l)}
+        aria-current={level === l ? 'true' : undefined}
+        class={buttonVariants({ size: 'sm', variant: level === l ? 'secondary' : 'ghost' })}
+        title={LEVEL_NAMES[l]}
+      >
+        {l}
+        {user.level === l && (
+          <span class="bg-primary size-1.5 rounded-full" aria-label="Trình độ của bạn" />
+        )}
+      </a>
+    ))}
+  </nav>
+
+  {!user.level && (
+    <p class="bg-muted/60 text-muted-foreground mb-6 flex items-center gap-2 rounded-lg px-4 py-3 text-sm">
+      <Sparkles className="text-primary size-4 shrink-0" />
+      <span>
+        Chọn trình độ của bạn ở trang{' '}
+        <a href="/profile" class="text-primary font-medium hover:underline">
+          Hồ sơ
+        </a>{' '}
+        để Memora gợi ý bộ từ phù hợp.
+      </span>
+    </p>
+  )}
+
+  {groups.map((group) => (
+    <section class="mb-10">
+      <h2 class="mb-4 flex items-baseline gap-2">
+        <span class="text-lg font-semibold">
+          {group.level} · {LEVEL_NAMES[group.level]}
+        </span>
+        {user.level === group.level && (
+          <span class="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-xs font-medium">
+            Trình độ của bạn
+          </span>
+        )}
+      </h2>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {group.decks.map((deck) => (
+          <LibraryDeckCard deck={deck} />
+        ))}
+      </div>
+    </section>
+  ))}
+</AppLayout>

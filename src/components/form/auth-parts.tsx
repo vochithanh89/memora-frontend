@@ -26,6 +26,10 @@ export function GoogleButton({
     <a
       href={href}
       onClick={addTimezone}
+      // Điều hướng thật (API redirect sang Google), không qua ClientRouter; không tải sẵn vì
+      // mỗi lần gọi /start đều tạo state OAuth mới.
+      data-astro-reload
+      data-astro-prefetch="false"
       className={buttonVariants({
         variant: 'outline',
         size: 'lg',
