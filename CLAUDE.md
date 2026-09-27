@@ -64,7 +64,7 @@ Deploy:
 - **UI:**
   - Dùng component shadcn trong `src/components/ui/`, không tự viết lại button / input / dialog.
   - Giữ nguyên kích thước theo preset (radix-nova); tùy biến bằng `className` ở chỗ dùng thay vì sửa file trong `ui/`.
-  - **Kích thước:** cỡ chữ gốc là 17px (`html { font-size: 106.25% }` trong `global.css`), mọi kích thước rem lớn theo. Muốn to / nhỏ toàn bộ UI thì chỉnh con số này.
+  - **Kích thước:** cỡ chữ gốc là 16px trên desktop (`html { font-size: 100% }` trong `global.css`, mặc định trình duyệt) và 14px trên mobile dưới `md` (`87.5%`); mọi kích thước rem đổi theo. Muốn to / nhỏ toàn bộ UI thì chỉnh hai con số này. Trên mobile, chữ trong `input` / `textarea` / `select` được giữ 16px để iOS Safari không tự phóng to khi focus.
   - Link dạng nút trong `.astro` dùng `buttonVariants()`.
   - Ô chọn dùng `SelectField` (`src/components/form/select-field.tsx`, bọc Select của shadcn), không dùng `<select>` / `NativeSelect`. Gắn với `useForm` bằng `field={form.field('…')}`; lựa chọn rỗng khai báo qua `emptyLabel` (Radix không cho item có value `""`). Danh sách dài cần tìm kiếm thì dùng combobox Popover + Command như `TimezoneCombobox`.
   - Component shadcn nhiều phần dùng context (Avatar, Tooltip…) không ghép được trong `.astro`, vì mỗi component React render riêng. Dùng chúng bên trong island, hoặc viết HTML thường.

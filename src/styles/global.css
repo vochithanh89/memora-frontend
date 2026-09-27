@@ -140,8 +140,25 @@
   }
   html {
     @apply font-sans;
-    /* Cỡ chữ gốc 17px (mặc định 16px): mọi kích thước tính bằng rem (chữ, spacing, component)
-       lớn thêm ~6%. Dùng % để vẫn tôn trọng cỡ chữ người dùng đặt trong trình duyệt. */
-    font-size: 106.25%;
+    /* Cỡ chữ gốc = mặc định của trình duyệt (1rem = 16px). Dùng % để vẫn tôn trọng cỡ chữ
+       người dùng đặt trong trình duyệt; mọi kích thước rem (chữ, spacing, component) đổi theo. */
+    font-size: 100%;
+
+    /* Mobile (dưới breakpoint md): 1rem = 14px để UI gọn hơn trên màn hình nhỏ.
+       Media query tính rem theo cỡ chữ mặc định của trình duyệt (16px), nên 48rem = 768px = md. */
+    @media (width < 48rem) {
+      font-size: 87.5%;
+    }
+  }
+}
+
+/* iOS Safari tự phóng to trang khi focus ô nhập có chữ < 16px. Ô nhập của shadcn dùng
+   `text-base` (= 1rem = 14px trên mobile), nên giữ riêng chữ trong ô nhập ở 16px. Để ngoài
+   @layer để thắng class tiện ích của Tailwind. */
+@media (width < 48rem) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: 16px;
   }
 }
