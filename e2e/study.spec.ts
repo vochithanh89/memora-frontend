@@ -14,23 +14,36 @@ test('create a deck, add words, study with flashcards and see progress', async (
   await hydrated(page)
   const deckUrl = page.url()
 
-  // --- F4: thêm từ bằng form nhanh (Enter để thêm) ---
+  // --- F4: thêm từ trong modal (Enter để lưu, modal giữ mở để nhập tiếp) ---
+  await page.getByRole('button', { name: 'Thêm từ đầu tiên' }).click()
+  const dialog = page.getByRole('dialog')
   for (const [word, meaning] of [
     ['apple', 'quả táo'],
     ['book', 'quyển sách'],
     ['cat', 'con mèo'],
   ]) {
-    await page.getByLabel('Từ', { exact: true }).fill(word)
-    await page.getByLabel('Nghĩa', { exact: true }).fill(meaning)
-    await page.getByLabel('Nghĩa', { exact: true }).press('Enter')
-    await expect(page.getByRole('cell', { name: meaning })).toBeVisible()
+    await dialog.getByLabel('Từ', { exact: true }).fill(word)
+    await dialog.getByLabel('Nghĩa', { exact: true }).fill(meaning)
+    await dialog.getByLabel('Nghĩa', { exact: true }).press('Enter')
+    // Modal đang mở thì Radix ẩn phần còn lại khỏi cây a11y, nên tìm ô bảng bằng CSS
+    await expect(page.locator('td', { hasText: meaning })).toBeVisible()
+    await expect(dialog.getByLabel('Từ', { exact: true })).toHaveValue('')
   }
+  await page.screenshot({ path: 'test-results/screens/card-add-dialog.png' })
+  await dialog.getByRole('button', { name: 'Xong' }).click()
+  await expect(dialog).toBeHidden()
+  // Đóng modal thì trang tải lại phần SSR: số từ cập nhật, nút "Học ngay" mở khóa
+  await expect(page.getByRole('link', { name: 'Học ngay' })).toBeVisible()
+  await hydrated(page)
 
-  // Sửa trên dòng
+  // Sửa trong modal: điền sẵn giá trị cũ, lưu xong thì đóng
   await page.getByRole('button', { name: 'Sửa book' }).click()
-  await page.getByRole('row').getByLabel('Nghĩa').fill('cuốn sách')
-  await page.getByRole('row').getByLabel('Nghĩa').press('Enter')
+  await expect(dialog.getByLabel('Nghĩa', { exact: true })).toHaveValue('quyển sách')
+  await dialog.getByLabel('Nghĩa', { exact: true }).fill('cuốn sách')
+  await dialog.getByLabel('Nghĩa', { exact: true }).press('Enter')
+  await expect(dialog).toBeHidden()
   await expect(page.getByRole('cell', { name: 'cuốn sách' })).toBeVisible()
+  await page.screenshot({ path: 'test-results/screens/card-table.png' })
 
   // --- F5: học bằng flashcard (chế độ học tự do để không phụ thuộc giới hạn từ mới/ngày) ---
   await open(page, `${deckUrl}/study?mode=all`)

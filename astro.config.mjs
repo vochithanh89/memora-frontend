@@ -16,6 +16,8 @@ export default defineConfig({
   // Tải sẵn trang khi rê chuột / chạm vào link để chuyển trang gần như tức thì.
   // Link không được tải sẵn (vd link gây tác dụng phụ) thì thêm `data-astro-prefetch="false"`.
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  // Dev toolbar nằm giữa đáy màn hình, che thanh tab mobile của AppLayout (và E2E bấm nhầm vào nó).
+  devToolbar: { enabled: false },
   vite: {
     plugins: [tailwindcss()],
   },

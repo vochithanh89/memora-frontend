@@ -2,6 +2,7 @@ import { Pencil, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { FormAlert, SubmitButton, TextField } from '@/components/form/form-parts'
+import { SelectField } from '@/components/form/select-field'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -13,7 +14,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api'
 import type { Deck } from '@/lib/types'
@@ -90,13 +90,7 @@ export default function DeckFormDialog({ deck }: Props) {
             </Field>
             <Field>
               <FieldLabel htmlFor="language">Giọng phát âm</FieldLabel>
-              <NativeSelect className="w-full" {...form.field('language')}>
-                {DECK_LANGUAGES.map((l) => (
-                  <NativeSelectOption key={l.value} value={l.value}>
-                    {l.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <SelectField field={form.field('language')} options={DECK_LANGUAGES} />
             </Field>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { FormAlert, SubmitButton, TextField } from '@/components/form/form-parts'
+import { SelectField } from '@/components/form/select-field'
+import { TimezoneCombobox } from '@/components/form/timezone-combobox'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { api } from '@/lib/api'
 import { LEVELS, type User } from '@/lib/types'
 import { LEVEL_NAMES } from '@/lib/levels'
@@ -34,48 +34,40 @@ export default function ProfileForm({ user }: { user: User }) {
     <form method="post" noValidate onSubmit={onSubmit}>
       <FieldGroup>
         <FormAlert message={form.formError} />
-        <Field>
-          <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" value={user.email} disabled />
-        </Field>
         <TextField
           label="Tên hiển thị"
           autoComplete="name"
           error={form.errors.name}
           {...form.field('name')}
         />
-        <Field data-invalid={form.errors.level ? true : undefined}>
-          <FieldLabel htmlFor="level">Trình độ</FieldLabel>
-          <NativeSelect className="w-full" {...form.field('level')}>
-            <NativeSelectOption value="">Chưa chọn</NativeSelectOption>
-            {LEVELS.map((level) => (
-              <NativeSelectOption key={level} value={level}>
-                {level} — {LEVEL_NAMES[level]}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-          <FieldDescription>Dùng để AI chọn từ vựng phù hợp khi tạo bộ thẻ.</FieldDescription>
-        </Field>
-        <TextField
-          label="Số thẻ mới mỗi ngày"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={200}
-          description="Số thẻ chưa học được đưa vào mỗi phiên học trong ngày (1–200)."
-          error={form.errors.dailyNewLimit}
-          {...form.field('dailyNewLimit')}
-        />
+        <div className="grid gap-6 sm:grid-cols-2">
+          <Field data-invalid={form.errors.level ? true : undefined}>
+            <FieldLabel htmlFor="level">Trình độ</FieldLabel>
+            <SelectField
+              field={form.field('level')}
+              emptyLabel="Chưa chọn"
+              options={LEVELS.map((level) => ({
+                value: level,
+                label: `${level} — ${LEVEL_NAMES[level]}`,
+              }))}
+            />
+            <FieldDescription>Dùng để gợi ý bộ từ và chọn từ vựng khi AI tạo thẻ.</FieldDescription>
+          </Field>
+          <TextField
+            label="Số thẻ mới mỗi ngày"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            description="Số từ chưa học được đưa vào phiên học mỗi ngày (1–200)."
+            error={form.errors.dailyNewLimit}
+            {...form.field('dailyNewLimit')}
+          />
+        </div>
         <Field data-invalid={form.errors.timezone ? true : undefined}>
           <FieldLabel htmlFor="timezone">Múi giờ</FieldLabel>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <NativeSelect className="w-full" {...timezoneField}>
-              {timezones.map((tz) => (
-                <NativeSelectOption key={tz} value={tz}>
-                  {tz}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <TimezoneCombobox field={timezoneField} timezones={timezones} />
             <Button type="button" variant="outline" onClick={useDeviceTimezone}>
               Dùng múi giờ thiết bị
             </Button>

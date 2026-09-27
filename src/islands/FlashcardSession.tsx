@@ -1,6 +1,7 @@
 import {
   ArrowLeft,
   ArrowRight,
+  AudioLines,
   Check,
   PartyPopper,
   RotateCcw,
@@ -11,6 +12,14 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { Progress } from '@/components/ui/progress'
 import { Spinner } from '@/components/ui/spinner'
@@ -18,6 +27,7 @@ import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { speak } from '@/lib/tts'
 import type { StudyCard } from '@/lib/types'
+import VoiceSettings from './VoiceSettings'
 
 type Props = {
   cards: StudyCard[]
@@ -199,6 +209,22 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
         >
           <Shuffle />
         </Button>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button size="icon-sm" variant="ghost" aria-label="Chỉnh giọng đọc">
+              <AudioLines />
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Giọng đọc</DialogTitle>
+              <DialogDescription>
+                Áp dụng ngay cho các lần phát âm tiếp theo. Cũng chỉnh được trong Hồ sơ.
+              </DialogDescription>
+            </DialogHeader>
+            <VoiceSettings sample={card.word} sampleLang={cardLanguage} />
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* Thẻ lật */}

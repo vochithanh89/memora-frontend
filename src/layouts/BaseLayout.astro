@@ -20,7 +20,8 @@ const fullTitle = title ? `${title} · Memora` : 'Memora'
 <html lang="vi" class="scroll-smooth">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: để env(safe-area-inset-*) có giá trị (thanh tab dưới của AppLayout) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content={description} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -39,6 +40,25 @@ const fullTitle = title ? `${title} · Memora` : 'Memora'
     <NavigationProgress />
     <slot />
     <!-- Giữ nguyên qua các lần chuyển trang để toast không bị mất -->
-    <Toaster client:idle transition:persist="toaster" richColors position="top-center" />
+    <!-- theme="light": app chưa có chế độ tối; mặc định "system" làm toast tối theo hệ điều hành -->
+    <Toaster
+      client:idle
+      transition:persist="toaster"
+      theme="light"
+      richColors
+      position="top-center"
+    />
+    <script>
+      // sonner chèn CSS của nó vào <head> một lần lúc tải module. ClientRouter thay <head> bằng
+      // head của trang mới nên thẻ <style> đó mất, toast sau khi chuyển trang hiện thành chữ trần.
+      // Chép thẻ đó sang trang mới trước khi thay.
+      document.addEventListener('astro:before-swap', (event) => {
+        for (const style of document.head.querySelectorAll('style')) {
+          if (style.textContent?.includes('[data-sonner-toaster]')) {
+            event.newDocument.head.appendChild(style.cloneNode(true))
+          }
+        }
+      })
+    </script>
   </body>
 </html>

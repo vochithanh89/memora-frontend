@@ -3,6 +3,8 @@
 Các chức năng F0–F13 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
+**Trạng thái:** tiêu đề có ✅ là chức năng đã làm xong (code, test, tài liệu). Chưa có ✅ là chưa làm hoặc đang làm dở.
+
 ## Thứ tự
 
 ```
@@ -15,7 +17,7 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 ---
 
-## F0 — Nền tảng
+## F0 — Nền tảng ✅
 
 - **Scaffold:** `npm create astro@latest`, sau đó `astro add cloudflare react tailwind`. Bật TypeScript strict, cài ESLint + Prettier.
 - **Giao diện:** đưa design tokens từ Figma vào Tailwind; dựng `AppLayout` và `AuthLayout`; tạo sẵn các route rỗng.
@@ -29,7 +31,7 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 **Hoàn thành khi:** trang production gọi được `/api/v1/health`.
 
-## F1 — Xác thực
+## F1 — Xác thực ✅
 
 - **Form:** `LoginForm` và `RegisterForm` dùng zod để validate, hiển thị lỗi trả về từ API.
 - **`src/middleware.ts`:** gọi `/v1/me`, gán `Astro.locals.user`, chuyển về `/login` nếu chưa đăng nhập. Chỉ `/`, `/login`, `/register` không cần đăng nhập.
@@ -42,30 +44,31 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 - Sau 15 phút vẫn dùng tiếp được (token tự làm mới).
 - Đã đăng xuất thì bấm back không vào lại được.
 
-## F2 — Hồ sơ
+## F2 — Hồ sơ ✅
 
 - Trang `profile.astro` có:
   - Sửa tên, trình độ, số thẻ mới mỗi ngày, timezone. Timezone mặc định lấy từ `Intl.DateTimeFormat().resolvedOptions().timeZone`.
   - Đổi mật khẩu.
   - Đăng xuất.
 
-## F3 — Deck
+## F3 — Deck ✅
 
 - **`decks/index.astro`:** render SSR. Search và phân trang qua query string `?q=&page=`, không cần island.
 - **Form:** tạo / sửa deck; xác nhận trước khi xóa; có trạng thái rỗng khi chưa có deck.
 
-## F4 — Card
+## F4 — Card ✅
 
 - **`CardTable` (island):**
-  - Inline edit: Enter để lưu, Esc để hủy.
-  - Thêm dòng mới, xóa thẻ.
+  - Thêm và sửa thẻ trong modal `CardFormDialog` (`src/components/deck/`). Thêm: Enter để lưu, modal giữ mở để nhập tiếp; sửa: điền sẵn giá trị cũ, lưu xong thì đóng. Bấm đúp vào dòng cũng mở modal sửa.
+  - Đóng modal sau khi thêm, hoặc xóa thẻ, thì tải lại trang bằng ClientRouter để phần SSR (số từ, tiến độ, nút Học) cập nhật.
+  - Xóa thẻ có xác nhận.
   - Hiển thị các từ bị trùng mà API trả về.
 - **`CardImport`:**
   - Chọn file CSV hoặc dán text.
   - Xem trước, hiện lỗi theo từng dòng.
   - Xác nhận để import.
 
-## F5 — Chế độ học + Review today
+## F5 — Chế độ học + Review today ✅
 
 - **`FlashcardSession` (island):**
   - Lật thẻ bằng CSS 3D.
@@ -78,6 +81,7 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
   - Khóa nút trong lúc đang gửi.
 - **Màn kết thúc phiên:** thống kê số thẻ nhớ / chưa nhớ, có nút học lại các thẻ chưa nhớ.
 - **Phát âm:** `lib/tts.ts` dùng `speechSynthesis`, chọn giọng theo `deck.language`.
+- **Chọn giọng đọc** (island `VoiceSettings`): thẻ "Giọng đọc" ở Hồ sơ và nút nhỏ cạnh nút xáo trộn trên màn học (mở dialog). Chọn giọng tiếng Anh có trên thiết bị (nhóm Anh-Mỹ / Anh-Anh, nhãn Nữ / Nam đoán theo tên giọng, lọc theo giới tính), chỉnh tốc độ 0.6–1.3×, nghe thử. Lưu trong localStorage theo thiết bị vì mỗi máy có danh sách giọng khác nhau.
 - **Review today:** `review.astro` dùng lại `FlashcardSession` với nguồn thẻ từ `GET /reviews/due`.
 - **Nhắc ôn tập:**
   - Badge số thẻ đến hạn ở sidebar, do `AppLayout` render SSR nên cập nhật khi chuyển trang; chưa cần nanostore.

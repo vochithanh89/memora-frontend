@@ -14,6 +14,8 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 
 Endpoint API và schema nằm ở `docs/architecture.md` của repo `memora-api`.
 
+Làm xong một chức năng (code, test, cập nhật tài liệu) thì thêm ✅ vào tiêu đề mục đó trong `docs/features.md` của **cả hai** repo.
+
 ## Lệnh
 
 Workspace gốc gọi các script bên dưới theo đúng tên, nên không được đổi tên chúng.
@@ -64,9 +66,14 @@ Deploy:
   - Giữ nguyên kích thước theo preset (radix-nova); tùy biến bằng `className` ở chỗ dùng thay vì sửa file trong `ui/`.
   - **Kích thước:** cỡ chữ gốc là 17px (`html { font-size: 106.25% }` trong `global.css`), mọi kích thước rem lớn theo. Muốn to / nhỏ toàn bộ UI thì chỉnh con số này.
   - Link dạng nút trong `.astro` dùng `buttonVariants()`.
+  - Ô chọn dùng `SelectField` (`src/components/form/select-field.tsx`, bọc Select của shadcn), không dùng `<select>` / `NativeSelect`. Gắn với `useForm` bằng `field={form.field('…')}`; lựa chọn rỗng khai báo qua `emptyLabel` (Radix không cho item có value `""`). Danh sách dài cần tìm kiếm thì dùng combobox Popover + Command như `TimezoneCombobox`.
+  - Component shadcn nhiều phần dùng context (Avatar, Tooltip…) không ghép được trong `.astro`, vì mỗi component React render riêng. Dùng chúng bên trong island, hoặc viết HTML thường.
+  - Nút phát âm trong trang SSR: `SpeakButton.astro`, không cần island. Mọi chỗ phát âm đều gọi `speak()` (`src/lib/tts.ts`): hàm này tự đọc giọng và tốc độ người dùng đã chọn (localStorage, theo thiết bị). Giọng chọn khác vùng với bộ từ (`en-GB` / `en-US`) thì bộ từ được ưu tiên. Loại từ chọn từ `PARTS_OF_SPEECH` (`src/lib/part-of-speech.ts`).
   - Toast dùng `sonner` (`toast()`); `<Toaster>` đã có sẵn trong `BaseLayout`.
 - **Layout:**
-  - `BaseLayout` (html / head) → `AppLayout` (sidebar, cho trang cần đăng nhập) / `AuthLayout`.
+  - `BaseLayout` (html / head) → `AppLayout` (cho trang cần đăng nhập) / `AuthLayout`.
+  - `AppLayout`: desktop (từ `md`) có sidebar bên trái; mobile có thanh trên chỉ có logo và thanh tab cố định dưới đáy (5 mục, nhãn ngắn `short`). `main` có `pb-24` để nội dung không bị thanh tab che. Thêm mục menu thì sửa mảng `nav`, cả hai chỗ cùng dùng.
+  - Dev toolbar của Astro bị tắt (`devToolbar` trong `astro.config.mjs`) vì che thanh tab mobile.
   - `AppLayout` nhận các props:
     - `title`, `description`
     - `back` (link quay lại)
@@ -112,10 +119,13 @@ Deploy:
   - Link không được tải sẵn (gọi là có tác dụng phụ) cần có `data-astro-prefetch="false"`.
   - Island bị gỡ và hydrate lại sau mỗi lần chuyển trang, nên listener toàn cục (vd `keydown`) phải dọn trong cleanup của `useEffect`.
   - Phần tử cần giữ qua các trang dùng `transition:persist` (vd `<Toaster>`). Sidebar dùng `transition:animate="none"` để đứng yên.
+  - CSS mà thư viện chèn vào `<head>` lúc chạy sẽ mất khi đổi trang (ClientRouter thay `<head>`). `BaseLayout` chép lại `<style>` của sonner ở sự kiện `astro:before-swap`; thư viện khác gặp lỗi tương tự thì xử lý cùng chỗ đó.
+  - Cần cập nhật phần SSR sau khi island đổi dữ liệu thì gọi `navigate(location.pathname + location.search, { history: 'replace' })`.
   - `NavigationProgress` (trong `BaseLayout`) hiện thanh tiến trình ở mép trên và con trỏ `progress` khi chuyển trang mất hơn 120ms (sự kiện `astro:before-preparation` → `astro:after-swap`).
 - **Style:**
   - Màu lấy từ CSS variables trong `src/styles/global.css` (`bg-primary`, `text-muted-foreground`…). Không hard-code mã màu.
-  - `--primary` là màu xanh của logo; `highlight` là màu vàng ngôi sao, dùng cho streak / điểm nhấn.
+  - `--primary` là màu xanh của logo; `highlight` là màu vàng ngôi sao (điểm nhấn); `warning` là màu cam (ngọn lửa streak, nhãn C1). Chữ / icon trên nền nhạt dùng đúng màu đó (`bg-warning/15 text-warning`), không dùng `text-foreground`.
+  - Toast luôn `theme="light"` (app chưa có chế độ tối).
 - **Màn học:**
   - Đo `responseMs` **từ lúc thẻ hiện ra đến lúc lật**, tức thời gian nhớ lại nghĩa. API dùng giá trị này để chấm điểm SM-2 (< 3s → 5, < 8s → 4) và làm feature cho mô hình HLR.
   - Gửi kèm `clientReviewId`.

@@ -19,6 +19,7 @@
 @theme inline {
   --color-highlight: oklch(0.84 0.16 84); /* vàng ngôi sao trong logo */
   --color-success: oklch(0.7 0.17 150); /* trạng thái tốt / thành công */
+  --color-warning: oklch(0.68 0.19 48); /* cam: ngọn lửa streak, nhãn C1 */
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);

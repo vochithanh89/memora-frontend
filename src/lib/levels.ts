@@ -16,6 +16,6 @@ export const LEVEL_BADGE: Record<Level, string> = {
   A2: 'bg-success/25 text-success',
   B1: 'bg-primary/10 text-primary',
   B2: 'bg-primary/20 text-primary',
-  C1: 'bg-highlight/25 text-foreground',
+  C1: 'bg-warning/15 text-warning',
   C2: 'bg-foreground text-background',
 }

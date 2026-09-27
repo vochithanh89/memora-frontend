@@ -1,0 +1,32 @@
+---
+import { Volume2 } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+
+// Nút phát âm cho trang render SSR (không cần island). Script bên dưới chỉ được nạp một lần
+// và bắt click cho mọi nút `data-speak` trên trang, kể cả sau khi ClientRouter đổi trang.
+interface Props {
+  text: string
+  lang?: string
+}
+
+const { text, lang = 'en' } = Astro.props
+---
+
+<button
+  type="button"
+  data-speak={text}
+  data-lang={lang}
+  aria-label={`Phát âm ${text}`}
+  class={buttonVariants({ size: 'icon-xs', variant: 'ghost' })}
+>
+  <Volume2 />
+</button>
+
+<script>
+  import { speak } from '@/lib/tts'
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLElement>('[data-speak]')
+    if (button) speak(button.dataset.speak ?? '', button.dataset.lang)
+  })
+</script>

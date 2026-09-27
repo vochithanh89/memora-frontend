@@ -21,34 +21,48 @@ const user = Astro.locals.user!
 // Badge số thẻ đến hạn trên menu — middleware đã gọi sẵn song song với dữ liệu của trang.
 const dueCount = await Astro.locals.dueCount
 
+// `short`: nhãn trên thanh tab dưới đáy màn hình (mobile)
 const nav = [
-  { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard, badge: 0 },
-  { href: '/decks', label: 'Bộ từ vựng', icon: BookOpen, badge: 0 },
-  { href: '/library', label: 'Thư viện', icon: Library, badge: 0 },
-  { href: '/review', label: 'Ôn tập hôm nay', icon: Repeat, badge: dueCount },
-  { href: '/profile', label: 'Hồ sơ', icon: UserRound, badge: 0 },
+  { href: '/dashboard', label: 'Tổng quan', short: 'Tổng quan', icon: LayoutDashboard, badge: 0 },
+  { href: '/decks', label: 'Bộ từ vựng', short: 'Bộ từ', icon: BookOpen, badge: 0 },
+  { href: '/library', label: 'Thư viện', short: 'Thư viện', icon: Library, badge: 0 },
+  { href: '/review', label: 'Ôn tập hôm nay', short: 'Ôn tập', icon: Repeat, badge: dueCount },
+  { href: '/profile', label: 'Hồ sơ', short: 'Hồ sơ', icon: UserRound, badge: 0 },
 ]
+const badgeText = (n: number) => (n > 99 ? '99+' : String(n))
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
 ---
 
 <BaseLayout title={title}>
   <div class="flex min-h-dvh flex-col md:flex-row">
-    <!-- Sidebar đứng yên khi chuyển trang, chỉ phần nội dung có hiệu ứng -->
+    <!-- Mobile: thanh trên chỉ có logo; menu nằm ở thanh tab dưới đáy -->
+    <header
+      transition:name="app-topbar"
+      transition:animate="none"
+      class="bg-background/95 border-sidebar-border sticky top-0 z-30 flex items-center border-b px-4 py-3 backdrop-blur md:hidden"
+    >
+      <a href="/dashboard" class="flex items-center gap-2 text-lg font-semibold">
+        <img src="/logo.png" alt="" class="size-7" />
+        Memora
+      </a>
+    </header>
+
+    <!-- Desktop: sidebar đứng yên khi chuyển trang, chỉ phần nội dung có hiệu ứng -->
     <aside
       transition:name="app-sidebar"
       transition:animate="none"
-      class="bg-sidebar text-sidebar-foreground border-sidebar-border flex flex-col border-b md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-r md:border-b-0"
+      class="bg-sidebar text-sidebar-foreground border-sidebar-border sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r md:flex"
     >
       <a href="/dashboard" class="flex items-center gap-2 px-4 py-4 text-lg font-semibold">
         <img src="/logo.png" alt="" class="size-8" />
         Memora
       </a>
-      <nav class="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-1 md:flex-col md:pb-4">
+      <nav class="flex flex-1 flex-col gap-1 px-2 pb-4" aria-label="Menu chính">
         {nav.map(({ href, label, icon: Icon, badge }) => (
           <a
             href={href}
             aria-current={isActive(href) ? 'page' : undefined}
-            class="group hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-primary aria-[current=page]:text-sidebar-primary-foreground flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium"
+            class="group hover:bg-sidebar-accent aria-[current=page]:bg-sidebar-primary aria-[current=page]:text-sidebar-primary-foreground flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium"
           >
             <Icon className="size-4" />
             {label}
@@ -57,13 +71,13 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
                 class="bg-primary text-primary-foreground group-aria-[current=page]:bg-primary-foreground group-aria-[current=page]:text-primary ml-auto rounded-full px-1.5 text-xs tabular-nums"
                 aria-label={`${badge} thẻ đến hạn`}
               >
-                {badge > 99 ? '99+' : badge}
+                {badgeText(badge)}
               </span>
             )}
           </a>
         ))}
       </nav>
-      <div class="border-sidebar-border hidden border-t p-3 md:block">
+      <div class="border-sidebar-border border-t p-3">
         <div class="mb-2 px-1">
           <p class="truncate text-sm font-medium">{user.name}</p>
           <p class="text-muted-foreground truncate text-xs">{user.email}</p>
@@ -71,7 +85,36 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
         <LogoutButton client:idle variant="ghost" size="sm" className="w-full justify-start" />
       </div>
     </aside>
-    <main class="min-w-0 flex-1 p-4 md:p-8">
+    <!-- Mobile: thanh tab cố định dưới đáy, chừa chỗ cho vùng an toàn (thanh home của iOS) -->
+    <nav
+      transition:name="app-tabbar"
+      transition:animate="none"
+      aria-label="Menu chính"
+      class="bg-background/95 border-sidebar-border fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+    >
+      {nav.map(({ href, short, icon: Icon, badge }) => (
+        <a
+          href={href}
+          aria-current={isActive(href) ? 'page' : undefined}
+          class="text-muted-foreground aria-[current=page]:text-primary flex flex-col items-center gap-0.5 py-2 text-[0.6875rem] font-medium"
+        >
+          <span class="relative">
+            <Icon className="size-5" />
+            {badge > 0 && (
+              <span
+                class="bg-primary text-primary-foreground absolute -top-1.5 left-3 min-w-4 rounded-full px-1 text-center text-[0.625rem] leading-4 tabular-nums"
+                aria-label={`${badge} thẻ đến hạn`}
+              >
+                {badgeText(badge)}
+              </span>
+            )}
+          </span>
+          {short}
+        </a>
+      ))}
+    </nav>
+
+    <main class="min-w-0 flex-1 p-4 pb-24 md:p-8">
       {back && (
         <a
           href={back.href}

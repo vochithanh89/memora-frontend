@@ -1,133 +1,231 @@
 ---
-import { Target } from 'lucide-react'
+import {
+  AudioLines,
+  BookOpen,
+  CalendarDays,
+  Flame,
+  KeyRound,
+  Mail,
+  Target,
+  Trophy,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import LogoutButton from '@/islands/LogoutButton'
 import PasswordForm from '@/islands/PasswordForm'
 import ProfileForm from '@/islands/ProfileForm'
+import VoiceSettings from '@/islands/VoiceSettings'
 import AppLayout from '@/layouts/AppLayout.astro'
-import { LEVEL_NAMES } from '@/lib/levels'
+import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
 import { INTERESTS, LEARNING_GOALS } from '@/lib/onboarding'
 import { serverApi } from '@/lib/server-fetch'
-import type { LearnerProfile } from '@/lib/types'
+import type { LearnerProfile, Overview } from '@/lib/types'
 
 const user = Astro.locals.user!
-const { profile } = await serverApi<{ profile: LearnerProfile | null }>(
-  Astro,
-  '/v1/me/learning-profile',
-)
+const [{ profile }, stats] = await Promise.all([
+  serverApi<{ profile: LearnerProfile | null }>(Astro, '/v1/me/learning-profile'),
+  serverApi<Overview>(Astro, '/v1/stats/overview'),
+])
 const survey = profile?.completedAt ? profile : null
 const label = (map: Record<string, string>, code: string) => map[code] ?? code
+
+const initials = user.name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(-2)
+  .map((part) => part[0]!.toUpperCase())
+  .join('')
+const joined = new Intl.DateTimeFormat('vi-VN', {
+  day: 'numeric',
+  month: 'numeric',
+  year: 'numeric',
+  timeZone: user.timezone,
+}).format(new Date(user.createdAt))
+
+const quickStats = [
+  {
+    icon: Flame,
+    label: 'Chuỗi ngày học',
+    value: `${stats.streakDays} ngày`,
+    iconClass: 'text-warning',
+  },
+  { icon: Trophy, label: 'Từ đã nhớ', value: stats.mastered, iconClass: 'text-success' },
+  { icon: BookOpen, label: 'Bộ từ', value: stats.deckCount, iconClass: 'text-primary' },
+]
 ---
 
-<AppLayout title="Hồ sơ">
-  <div class="grid max-w-2xl gap-6">
-    <Card>
-      <CardHeader>
-        <CardTitle>Thông tin cá nhân</CardTitle>
-        <CardDescription>Tên, trình độ và thói quen học của bạn.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ProfileForm client:load user={user} />
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader>
-        <CardTitle>Mục tiêu học tập</CardTitle>
-        <CardDescription>
-          Dùng để gợi ý bộ từ phù hợp. Làm lại khảo sát khi mục tiêu của bạn thay đổi.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4 text-sm">
-        {survey ? (
-          <dl class="grid gap-3 sm:grid-cols-[10rem_1fr]">
-            <dt class="text-muted-foreground">Mục đích</dt>
-            <dd>{survey.goals.map((g) => label(LEARNING_GOALS, g)).join(', ')}</dd>
-            {survey.targetLevel && (
-              <>
-                <dt class="text-muted-foreground">Trình độ muốn đạt</dt>
-                <dd>
-                  {survey.targetLevel} · {LEVEL_NAMES[survey.targetLevel]}
-                </dd>
-              </>
-            )}
-            <dt class="text-muted-foreground">Chủ đề quan tâm</dt>
-            <dd class="flex flex-wrap gap-1.5">
-              {survey.interests.map((i) => (
-                <Badge variant="secondary">{label(INTERESTS, i)}</Badge>
-              ))}
-            </dd>
-            {survey.dailyMinutes && (
-              <>
-                <dt class="text-muted-foreground">Thời gian mỗi ngày</dt>
-                <dd>{survey.dailyMinutes} phút</dd>
-              </>
-            )}
-          </dl>
-        ) : (
-          <p class="text-muted-foreground">
-            Bạn chưa trả lời khảo sát. Chỉ mất khoảng một phút để Memora gợi ý đúng bộ từ cho bạn.
-          </p>
-        )}
-        <a
-          href="/onboarding?next=/profile"
-          class={buttonVariants({ variant: 'outline', className: 'w-fit' })}
+<AppLayout title="Hồ sơ" hideTitle>
+  <div class="grid gap-6">
+    <!-- Thẻ giới thiệu -->
+    <section class="bg-card rounded-xl border p-5 sm:p-6">
+      <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
+        <!-- Không dùng Avatar của shadcn: trong .astro, AvatarFallback không nhận được context -->
+        <span
+          class="bg-primary/10 text-primary grid size-16 shrink-0 place-items-center rounded-full text-xl font-semibold"
+          aria-hidden="true"
         >
-          <Target /> {survey ? 'Làm lại khảo sát' : 'Làm khảo sát'}
-        </a>
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader>
-        <CardTitle>{user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</CardTitle>
-        <CardDescription>
-          {user.hasPassword
-            ? 'Sau khi đổi, các thiết bị khác sẽ bị đăng xuất.'
-            : 'Thêm mật khẩu để đăng nhập được cả bằng email.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <PasswordForm client:visible hasPassword={user.hasPassword} />
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader>
-        <CardTitle>Phương thức đăng nhập</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-3 text-sm">
-        <div class="flex items-center justify-between gap-4">
-          <span>Email và mật khẩu</span>
-          <Badge variant={user.hasPassword ? 'secondary' : 'outline'}>
-            {user.hasPassword ? 'Đang dùng' : 'Chưa đặt mật khẩu'}
-          </Badge>
-        </div>
-        <div class="flex items-center justify-between gap-4">
-          <span>Google</span>
-          <Badge variant={user.googleLinked ? 'secondary' : 'outline'}>
-            {user.googleLinked ? 'Đã liên kết' : 'Chưa liên kết'}
-          </Badge>
-        </div>
-        {!user.googleLinked && (
-          <p class="text-muted-foreground">
-            Đăng xuất rồi chọn “Tiếp tục với Google” bằng tài khoản Google có cùng email{' '}
-            {user.email} để liên kết.
+          {initials || '?'}
+        </span>
+        <div class="min-w-0 flex-1">
+          <h1 class="truncate text-2xl font-bold tracking-tight">{user.name}</h1>
+          <p class="text-muted-foreground flex items-center gap-1.5 text-sm">
+            <Mail className="size-3.5 shrink-0" />
+            <span class="truncate">{user.email}</span>
           </p>
-        )}
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader>
-        <CardTitle>Đăng xuất</CardTitle>
-        <CardDescription>Kết thúc phiên đăng nhập trên thiết bị này.</CardDescription>
-      </CardHeader>
-      <CardContent>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {user.level ? (
+              <span class:list={['rounded-md px-2 py-0.5 font-semibold', LEVEL_BADGE[user.level]]}>
+                {user.level} · {LEVEL_NAMES[user.level]}
+              </span>
+            ) : (
+              <Badge variant="outline">Chưa chọn trình độ</Badge>
+            )}
+            <span class="text-muted-foreground flex items-center gap-1">
+              <CalendarDays className="size-3.5" /> Tham gia {joined}
+            </span>
+          </div>
+        </div>
         <LogoutButton client:visible variant="outline" />
-      </CardContent>
-    </Card>
+      </div>
+
+      <dl class="mt-5 grid grid-cols-3 gap-3 border-t pt-5">
+        {quickStats.map(({ icon: Icon, label, value, iconClass }) => (
+          <div>
+            <dt class="text-muted-foreground flex items-center gap-1.5 text-xs sm:text-sm">
+              <Icon className={`size-4 shrink-0 ${iconClass}`} />
+              {label}
+            </dt>
+            <dd class="mt-1 text-lg font-semibold tabular-nums sm:text-xl">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <!-- Cột chính: chỉnh sửa -->
+      <div class="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Thông tin & thói quen học</CardTitle>
+            <CardDescription>
+              Tên hiển thị, trình độ, số từ mới mỗi ngày và múi giờ.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ProfileForm client:load user={user} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>{user.hasPassword ? 'Đổi mật khẩu' : 'Đặt mật khẩu'}</CardTitle>
+            <CardDescription>
+              {user.hasPassword
+                ? 'Sau khi đổi, các thiết bị khác sẽ bị đăng xuất.'
+                : 'Thêm mật khẩu để đăng nhập được cả bằng email.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <PasswordForm client:visible hasPassword={user.hasPassword} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <!-- Cột phụ: mục tiêu & tài khoản -->
+      <div class="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Target className="text-primary size-4.5" /> Mục tiêu học tập
+            </CardTitle>
+            <CardDescription>Dùng để gợi ý bộ từ phù hợp với bạn.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4 text-sm">
+            {survey ? (
+              <dl class="grid gap-3">
+                <div>
+                  <dt class="text-muted-foreground text-xs">Mục đích</dt>
+                  <dd>{survey.goals.map((g) => label(LEARNING_GOALS, g)).join(', ')}</dd>
+                </div>
+                {survey.targetLevel && (
+                  <div>
+                    <dt class="text-muted-foreground text-xs">Trình độ muốn đạt</dt>
+                    <dd>
+                      {survey.targetLevel} · {LEVEL_NAMES[survey.targetLevel]}
+                    </dd>
+                  </div>
+                )}
+                {survey.dailyMinutes && (
+                  <div>
+                    <dt class="text-muted-foreground text-xs">Thời gian mỗi ngày</dt>
+                    <dd>{survey.dailyMinutes} phút</dd>
+                  </div>
+                )}
+                <div>
+                  <dt class="text-muted-foreground mb-1.5 text-xs">Chủ đề quan tâm</dt>
+                  <dd class="flex flex-wrap gap-1.5">
+                    {survey.interests.map((i) => (
+                      <Badge variant="secondary">{label(INTERESTS, i)}</Badge>
+                    ))}
+                  </dd>
+                </div>
+              </dl>
+            ) : (
+              <p class="text-muted-foreground">
+                Bạn chưa trả lời khảo sát. Chỉ mất khoảng một phút để Memora gợi ý đúng bộ từ cho
+                bạn.
+              </p>
+            )}
+            <a
+              href="/onboarding?next=/profile"
+              class={buttonVariants({ variant: 'outline', className: 'w-full' })}
+            >
+              {survey ? 'Làm lại khảo sát' : 'Làm khảo sát'}
+            </a>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AudioLines className="text-primary size-4.5" /> Giọng đọc
+            </CardTitle>
+            <CardDescription>Giọng và tốc độ phát âm từ vựng.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <VoiceSettings client:visible />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <KeyRound className="text-primary size-4.5" /> Phương thức đăng nhập
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3 text-sm">
+            <div class="flex items-center justify-between gap-4">
+              <span>Email và mật khẩu</span>
+              <Badge variant={user.hasPassword ? 'secondary' : 'outline'}>
+                {user.hasPassword ? 'Đang dùng' : 'Chưa đặt'}
+              </Badge>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <span>Google</span>
+              <Badge variant={user.googleLinked ? 'secondary' : 'outline'}>
+                {user.googleLinked ? 'Đã liên kết' : 'Chưa liên kết'}
+              </Badge>
+            </div>
+            {!user.googleLinked && (
+              <p class="text-muted-foreground text-xs">
+                Đăng xuất rồi chọn “Tiếp tục với Google” bằng tài khoản Google có cùng email để liên
+                kết.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   </div>
 </AppLayout>
