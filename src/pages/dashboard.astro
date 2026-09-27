@@ -5,21 +5,18 @@ import DeckProgressBar from '@/components/deck/DeckProgressBar.astro'
 import { buttonVariants } from '@/components/ui/button'
 import LibraryDeckCard from '@/components/library/LibraryDeckCard.astro'
 import AppLayout from '@/layouts/AppLayout.astro'
-import { LEVEL_NAMES } from '@/lib/levels'
 import { serverApi } from '@/lib/server-fetch'
 import type { DeckList, LibraryDeck, Overview } from '@/lib/types'
 
 const user = Astro.locals.user!
-// Chưa chọn trình độ thì gợi ý từ A1
-const suggestLevel = user.level ?? 'A1'
-const [stats, recent, library] = await Promise.all([
+const [stats, recent, recommended] = await Promise.all([
   serverApi<Overview>(Astro, '/v1/stats/overview'),
   serverApi<DeckList>(Astro, '/v1/decks?limit=3&sort=updated'),
-  serverApi<{ items: LibraryDeck[] }>(Astro, `/v1/library?level=${suggestLevel}`),
+  // Theo trình độ và khảo sát ban đầu; API đã bỏ các bộ người học đã thêm
+  serverApi<{ items: LibraryDeck[] }>(Astro, '/v1/library/recommended?limit=3'),
 ])
 // Gợi ý bộ từ có sẵn khi người học còn ít bộ từ
-const suggestions =
-  stats.deckCount < 5 ? library.items.filter((d) => !d.addedDeckId).slice(0, 3) : []
+const suggestions = stats.deckCount < 5 ? recommended.items : []
 
 const tiles = [
   {
@@ -116,16 +113,15 @@ const tiles = [
     </section>
   )}
 
-  <!-- Gợi ý bộ từ có sẵn theo trình độ -->
+  <!-- Gợi ý bộ từ có sẵn theo trình độ và chủ đề quan tâm -->
   {suggestions.length > 0 && (
     <section class="mb-8">
       <div class="mb-4 flex items-center justify-between gap-4">
         <div>
-          <h2 class="font-semibold">
-            Gợi ý cho trình độ {suggestLevel} · {LEVEL_NAMES[suggestLevel]}
-          </h2>
+          <h2 class="font-semibold">Gợi ý cho bạn</h2>
           <p class="text-muted-foreground text-sm">
-            Thêm một bộ từ có sẵn để bắt đầu học ngay, không cần tự nhập từng từ.
+            Chọn theo trình độ{user.level ? ` ${user.level}` : ''} và chủ đề bạn quan tâm. Thêm một
+            bộ để bắt đầu học ngay.
           </p>
         </div>
         <a href="/library" class="text-primary shrink-0 text-sm font-medium hover:underline">

@@ -13,7 +13,20 @@ export type User = {
   /** false: tài khoản tạo bằng Google, chưa đặt mật khẩu */
   hasPassword: boolean
   googleLinked: boolean
+  /** Chưa làm (cũng chưa bỏ qua) khảo sát ban đầu → middleware chuyển tới /onboarding */
+  needsOnboarding: boolean
   createdAt: string
+}
+
+/** Kết quả khảo sát ban đầu (`GET /v1/me/learning-profile`) */
+export type LearnerProfile = {
+  level: Level | null
+  targetLevel: Level | null
+  goals: string[]
+  interests: string[]
+  dailyMinutes: number | null
+  completedAt: string | null
+  skippedAt: string | null
 }
 
 export type DeckProgress = {
@@ -83,6 +96,8 @@ export type LibraryDeck = {
   description: string
   level: Level
   topic: string
+  /** Mã chủ đề quan tâm (xem `INTERESTS` trong lib/onboarding.ts) */
+  interests: string[]
   language: string
   cardCount: number
   /** Chỉ có ở danh sách: vài từ đầu tiên để xem nhanh */

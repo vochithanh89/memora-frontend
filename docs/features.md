@@ -1,6 +1,6 @@
 # Memora Frontend — Lộ trình chức năng
 
-Các chức năng F0–F12 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Các chức năng F0–F13 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
 ## Thứ tự
@@ -142,6 +142,20 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
   - Trang Bộ từ vựng: nút "Thư viện có sẵn", và nút "Chọn từ thư viện" khi chưa có bộ nào.
   - Dashboard: mục "Gợi ý cho trình độ …" (tối đa 3 bộ chưa thêm, theo `user.level`, mặc định A1) khi người học có dưới 5 bộ từ.
 - **Test:** E2E thêm bộ A2 từ thư viện → mở deck → học được ngay → thư viện hiện "Đã thêm".
+
+## F13 — Khảo sát ban đầu (onboarding) ✅
+
+- **Chuyển hướng:** `user.needsOnboarding` thì middleware đưa mọi trang cần đăng nhập về `/onboarding?next=…` (`onboardingRedirect()` trong `src/lib/onboarding.ts`). Trang public không bị ảnh hưởng.
+- **`/onboarding` + island `OnboardingSurvey`:** 4 bước có thanh tiến độ, lựa chọn dạng thẻ (input radio / checkbox thật, dùng bàn phím được):
+  1. Trình độ hiện tại, kèm mô tả "làm được gì" của từng bậc.
+  2. Mục đích học (chọn nhiều) và trình độ muốn đạt (không thấp hơn trình độ hiện tại).
+  3. Chủ đề quan tâm (chọn nhiều).
+  4. Số phút mỗi ngày → số từ mới mỗi ngày.
+- **Kết thúc:** hiện 3 bộ từ gợi ý (`GET /v1/library/recommended`) với nút "Thêm & học", rồi về `next`.
+- **Bỏ qua:** chỉ có ở lần đầu. Làm lại từ trang Hồ sơ (thẻ "Mục tiêu học tập") thì câu trả lời cũ được điền sẵn và có nút "Hủy".
+- **Dashboard:** mục "Gợi ý cho bạn" dùng `/v1/library/recommended` thay cho lọc theo trình độ.
+- **Nhãn tiếng Việt** của mã mục tiêu / chủ đề nằm ở `src/lib/onboarding.ts`, mã phải khớp API.
+- **Test:** unit test `onboardingRedirect`; E2E làm lại khảo sát từ Hồ sơ.
 
 ## F10 — Hoàn thiện
 

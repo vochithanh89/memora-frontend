@@ -1,5 +1,6 @@
 import { defineMiddleware } from 'astro:middleware'
 import { applySetCookies } from '@/lib/cookies'
+import { onboardingRedirect } from '@/lib/onboarding'
 import { serverApi } from '@/lib/server-fetch'
 import { resolveSession } from '@/lib/session'
 
@@ -47,17 +48,24 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Badge "thẻ đến hạn" của AppLayout: bắt đầu gọi ngay để chạy song song với việc trang lấy
   // dữ liệu, thay vì đợi tới lúc render layout. Lỗi thì coi như 0, không làm hỏng trang.
   context.locals.dueCount =
-    user && !PUBLIC_PATHS.has(path)
+    user && !user.needsOnboarding && !PUBLIC_PATHS.has(path)
       ? serverApi<{ count: number }>(context, '/v1/reviews/due/count')
           .then((r) => r.count)
           .catch(() => 0)
       : Promise.resolve(0)
+
+  // Vừa đăng ký / đăng nhập Google lần đầu: làm khảo sát trước khi vào app
+  const onboardingTarget = user
+    ? onboardingRedirect(path, url.search, user.needsOnboarding, PUBLIC_PATHS)
+    : null
 
   let response: Response
   if (!user && !PUBLIC_PATHS.has(path)) {
     response = redirect(`/login?next=${encodeURIComponent(`${path}${url.search}`)}`)
   } else if (user && GUEST_ONLY_PATHS.has(path)) {
     response = redirect('/dashboard')
+  } else if (onboardingTarget) {
+    response = redirect(onboardingTarget)
   } else {
     // Tạo Response mới để chắc chắn sửa được header.
     const res = await next()

@@ -1,0 +1,36 @@
+---
+import OnboardingSurvey from '@/islands/OnboardingSurvey'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { serverApi } from '@/lib/server-fetch'
+import type { LearnerProfile } from '@/lib/types'
+import { safeNextPath } from '@/lib/validation'
+
+// Lần đầu: middleware chuyển tới đây sau khi đăng ký / đăng nhập Google.
+// Làm lại: mở từ trang Hồ sơ, điền sẵn câu trả lời cũ.
+const user = Astro.locals.user!
+const next = safeNextPath(Astro.url.searchParams.get('next'))
+const { profile } = user.needsOnboarding
+  ? { profile: null }
+  : await serverApi<{ profile: LearnerProfile | null }>(Astro, '/v1/me/learning-profile')
+---
+
+<BaseLayout title="Cá nhân hóa việc học">
+  <div class="flex min-h-dvh flex-col">
+    <header class="flex items-center px-4 py-5 sm:px-8">
+      <span class="flex items-center gap-2 text-lg font-semibold">
+        <img src="/logo.png" alt="" class="size-8" />
+        Memora
+      </span>
+    </header>
+    <main class="mx-auto w-full max-w-xl flex-1 px-4 pt-2 pb-12 sm:pt-8">
+      <OnboardingSurvey
+        client:load
+        userName={user.name}
+        currentLevel={user.level}
+        initial={profile}
+        next={next}
+        canSkip={user.needsOnboarding}
+      />
+    </main>
+  </div>
+</BaseLayout>

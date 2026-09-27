@@ -7,7 +7,7 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 ## Tài liệu
 
 - [docs/architecture.md](docs/architecture.md) — quyết định kỹ thuật, cấu trúc thư mục.
-- [docs/features.md](docs/features.md) — chức năng F0–F12 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
+- [docs/features.md](docs/features.md) — chức năng F0–F13 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
 - [docs/deploy.md](docs/deploy.md) — CI/CD và phát hành.
 - `docs/logo.png` — logo gốc, bản đang dùng nằm ở `public/logo.png`.
 - Tài liệu Astro: https://docs.astro.build (routing, middleware, framework components, styling).
@@ -86,6 +86,7 @@ Deploy:
   - Trang public khai báo trong `PUBLIC_PATHS`; mọi trang khác chưa đăng nhập sẽ bị redirect `/login?next=…` và có `Cache-Control: no-store`.
   - Tham số `next` luôn đi qua `safeNextPath()` để chống open redirect.
   - Sau khi login / logout dùng `window.location.assign/replace` (điều hướng thật), không điều hướng phía client.
+- **Khảo sát ban đầu:** `user.needsOnboarding` thì middleware chuyển mọi trang cần đăng nhập về `/onboarding?next=…`. Tài khoản demo đã làm sẵn (db:seed). Mã mục tiêu / chủ đề và nhãn tiếng Việt ở `src/lib/onboarding.ts`, phải khớp `src/lib/schemas.ts` của API.
 - **Luồng auth qua email và Google:**
   - Đăng ký xong **chưa đăng nhập**: `RegisterForm` chuyển sang màn "Kiểm tra hộp thư".
   - `/verify-email?token=` gọi API bằng POST sau khi hydrate (không xác thực ngay khi GET trang), để trình quét link của hộp thư không dùng mất token.

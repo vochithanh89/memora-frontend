@@ -1,12 +1,24 @@
 ---
+import { Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import LogoutButton from '@/islands/LogoutButton'
 import PasswordForm from '@/islands/PasswordForm'
 import ProfileForm from '@/islands/ProfileForm'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { LEVEL_NAMES } from '@/lib/levels'
+import { INTERESTS, LEARNING_GOALS } from '@/lib/onboarding'
+import { serverApi } from '@/lib/server-fetch'
+import type { LearnerProfile } from '@/lib/types'
 
 const user = Astro.locals.user!
+const { profile } = await serverApi<{ profile: LearnerProfile | null }>(
+  Astro,
+  '/v1/me/learning-profile',
+)
+const survey = profile?.completedAt ? profile : null
+const label = (map: Record<string, string>, code: string) => map[code] ?? code
 ---
 
 <AppLayout title="Hồ sơ">
@@ -18,6 +30,53 @@ const user = Astro.locals.user!
       </CardHeader>
       <CardContent>
         <ProfileForm client:load user={user} />
+      </CardContent>
+    </Card>
+
+    <Card>
+      <CardHeader>
+        <CardTitle>Mục tiêu học tập</CardTitle>
+        <CardDescription>
+          Dùng để gợi ý bộ từ phù hợp. Làm lại khảo sát khi mục tiêu của bạn thay đổi.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 text-sm">
+        {survey ? (
+          <dl class="grid gap-3 sm:grid-cols-[10rem_1fr]">
+            <dt class="text-muted-foreground">Mục đích</dt>
+            <dd>{survey.goals.map((g) => label(LEARNING_GOALS, g)).join(', ')}</dd>
+            {survey.targetLevel && (
+              <>
+                <dt class="text-muted-foreground">Trình độ muốn đạt</dt>
+                <dd>
+                  {survey.targetLevel} · {LEVEL_NAMES[survey.targetLevel]}
+                </dd>
+              </>
+            )}
+            <dt class="text-muted-foreground">Chủ đề quan tâm</dt>
+            <dd class="flex flex-wrap gap-1.5">
+              {survey.interests.map((i) => (
+                <Badge variant="secondary">{label(INTERESTS, i)}</Badge>
+              ))}
+            </dd>
+            {survey.dailyMinutes && (
+              <>
+                <dt class="text-muted-foreground">Thời gian mỗi ngày</dt>
+                <dd>{survey.dailyMinutes} phút</dd>
+              </>
+            )}
+          </dl>
+        ) : (
+          <p class="text-muted-foreground">
+            Bạn chưa trả lời khảo sát. Chỉ mất khoảng một phút để Memora gợi ý đúng bộ từ cho bạn.
+          </p>
+        )}
+        <a
+          href="/onboarding?next=/profile"
+          class={buttonVariants({ variant: 'outline', className: 'w-fit' })}
+        >
+          <Target /> {survey ? 'Làm lại khảo sát' : 'Làm khảo sát'}
+        </a>
       </CardContent>
     </Card>
 
