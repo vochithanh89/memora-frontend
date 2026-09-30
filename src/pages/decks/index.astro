@@ -1,5 +1,5 @@
 ---
-import { BookOpen, ChevronLeft, ChevronRight, Library, Search } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Library, Search, Sparkles } from 'lucide-react'
 import DeckCard from '@/components/deck/DeckCard.astro'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -47,6 +47,9 @@ const hrefWith = (changes: Record<string, string | number>) => {
   <Fragment slot="actions">
     <a href="/library" class={buttonVariants({ variant: 'outline' })}>
       <Library /> Thư viện có sẵn
+    </a>
+    <a href="/decks/from-text" class={buttonVariants({ variant: 'outline' })}>
+      <Sparkles /> Tạo bằng AI
     </a>
     <DeckFormDialog client:idle />
   </Fragment>

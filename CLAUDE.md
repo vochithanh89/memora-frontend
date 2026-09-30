@@ -126,6 +126,8 @@ Deploy:
   - Màu lấy từ CSS variables trong `src/styles/global.css` (`bg-primary`, `text-muted-foreground`…). Không hard-code mã màu.
   - `--primary` là màu xanh của logo; `highlight` là màu vàng ngôi sao (điểm nhấn); `warning` là màu cam (ngọn lửa streak, nhãn C1). Chữ / icon trên nền nhạt dùng đúng màu đó (`bg-warning/15 text-warning`), không dùng `text-foreground`.
   - Toast luôn `theme="light"` (app chưa có chế độ tối).
+- **AI (F6):** gọi `/v1/ai/autofill` (nút "Điền bằng AI" trong `CardFormDialog`) và `/v1/ai/text-to-deck` (`TextToDeck`). AI chỉ điền / gợi ý, người dùng xem lại rồi mới lưu. Hiện số lượt còn lại từ `quota` trong phản hồi.
+- **Trắc nghiệm (F11):** `QuizSession` gửi mỗi câu qua `POST /reviews` với `source: 'quiz'`; `responseMs` đo từ lúc hiện câu hỏi.
 - **Màn học:**
   - Đo `responseMs` **từ lúc thẻ hiện ra đến lúc lật**, tức thời gian nhớ lại nghĩa. API dùng giá trị này để chấm điểm SM-2 (< 3s → 5, < 8s → 4) và làm feature cho mô hình HLR.
   - Gửi kèm `clientReviewId`.

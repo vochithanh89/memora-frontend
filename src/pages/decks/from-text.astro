@@ -1,0 +1,14 @@
+---
+import TextToDeck from '@/islands/TextToDeck'
+import AppLayout from '@/layouts/AppLayout.astro'
+
+const user = Astro.locals.user!
+---
+
+<AppLayout
+  title="Tạo bộ từ bằng AI"
+  description="Dán một đoạn văn bản tiếng Anh, AI chọn các từ đáng học và soạn sẵn nghĩa, phiên âm, ví dụ."
+  back={{ href: '/decks', label: 'Bộ từ vựng' }}
+>
+  <TextToDeck client:load defaultLevel={user.level ?? 'B1'} />
+</AppLayout>

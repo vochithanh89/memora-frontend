@@ -121,3 +121,35 @@ export type Overview = {
   accuracy: number | null
   streakDays: number
 }
+
+export type QuizDirection = 'word_to_meaning' | 'meaning_to_word'
+
+export type QuizQuestion = {
+  cardId: string
+  /** Từ (hỏi nghĩa) hoặc nghĩa (hỏi từ), tùy `direction` */
+  prompt: string
+  options: string[]
+  answerIndex: number
+  word: string
+  meaning: string
+  ipa: string | null
+  partOfSpeech: string | null
+}
+
+export type Quiz = {
+  deck: { id: string; title: string; language: string }
+  direction: QuizDirection
+  questions: QuizQuestion[]
+}
+
+/** Lượt AI trong ngày (`GET /v1/ai/quota`, kèm trong mọi phản hồi của `/v1/ai/*`) */
+export type AiQuota = { limit: number; used: number; remaining: number }
+
+/** Thẻ do AI tạo: đủ các trường, `partOfSpeech` nằm trong `PARTS_OF_SPEECH` */
+export type AiCard = {
+  word: string
+  meaning: string
+  ipa: string
+  partOfSpeech: string
+  example: string
+}

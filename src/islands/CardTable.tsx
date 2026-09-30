@@ -226,6 +226,7 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
       <CardFormDialog
         key={dialog.key}
         deckId={deckId}
+        language={language}
         open={dialog.open}
         onOpenChange={(open) => {
           setDialog((d) => ({ ...d, open }))

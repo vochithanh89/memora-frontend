@@ -17,6 +17,10 @@ const MESSAGES: Record<string, string> = {
   card_duplicate: 'Từ này đã có trong bộ từ.',
   import_empty: 'File không có dòng dữ liệu nào.',
   import_too_large: 'File quá lớn: mỗi lần chỉ nhập tối đa 2.000 dòng.',
+  quiz_not_enough_cards: 'Cần ít nhất 2 từ trong bộ để làm trắc nghiệm.',
+  ai_unavailable: 'Tính năng AI hiện chưa được bật.',
+  ai_quota_exceeded: 'Bạn đã dùng hết lượt AI hôm nay. Quay lại vào ngày mai nhé.',
+  ai_failed: 'AI chưa trả lời được lúc này. Vui lòng thử lại sau ít phút.',
   // Mã lỗi API gắn vào /login?error=… sau khi đăng nhập Google thất bại
   google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
   google_unavailable: 'Đăng nhập bằng Google hiện chưa được bật.',

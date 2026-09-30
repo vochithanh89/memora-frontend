@@ -1,3 +1,5 @@
+import { Sparkles } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { FormAlert, SubmitButton, TextField } from '@/components/form/form-parts'
 import { SelectField } from '@/components/form/select-field'
@@ -11,9 +13,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
+import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 import { PARTS_OF_SPEECH } from '@/lib/part-of-speech'
-import type { Card } from '@/lib/types'
+import type { AiCard, AiQuota, Card } from '@/lib/types'
 import { useForm } from '@/lib/use-form'
 import { cardSchema } from '@/lib/validation'
 
@@ -32,6 +36,8 @@ const toValues = (card: Card | null) =>
 
 type Props = {
   deckId: string
+  /** Ngôn ngữ phát âm của deck (`en` / `en-GB`): AI dùng để chọn phiên âm Anh-Mỹ / Anh-Anh */
+  language: string
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Có thẻ là sửa, `null` là thêm mới */
@@ -47,6 +53,7 @@ type Props = {
  */
 export default function CardFormDialog({
   deckId,
+  language,
   open,
   onOpenChange,
   card,
@@ -59,6 +66,33 @@ export default function CardFormDialog({
     card?.partOfSpeech && !PARTS_OF_SPEECH.some((p) => p.value === card.partOfSpeech)
       ? card.partOfSpeech
       : null
+
+  // --- Điền bằng AI (F6): điền vào các ô, người dùng sửa lại rồi mới lưu ---
+  const [filling, setFilling] = useState(false)
+  const fillWithAi = async () => {
+    const word = form.values.word?.trim()
+    if (!word) {
+      toast.error('Nhập từ trước rồi bấm "Điền bằng AI"')
+      document.getElementById('word')?.focus()
+      return
+    }
+    setFilling(true)
+    try {
+      const res = await api<{ card: AiCard; quota: AiQuota }>('/v1/ai/autofill', {
+        method: 'POST',
+        body: { word, language },
+      })
+      const { meaning, ipa, partOfSpeech, example } = res.card
+      form.reset({ ...form.values, meaning, ipa, partOfSpeech, example })
+      toast.success('Đã điền bằng AI, kiểm tra lại trước khi lưu', {
+        description: `Còn ${res.quota.remaining}/${res.quota.limit} lượt AI hôm nay.`,
+      })
+    } catch (err) {
+      toast.error(errorMessage(err))
+    } finally {
+      setFilling(false)
+    }
+  }
 
   const onSubmit = form.handleSubmit(async (data) => {
     if (isEdit) {
@@ -101,6 +135,18 @@ export default function CardFormDialog({
             <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
               <TextField
                 label="Từ"
+                labelAside={
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    className="text-primary"
+                    onClick={fillWithAi}
+                    disabled={filling}
+                  >
+                    {filling ? <Spinner /> : <Sparkles />} Điền bằng AI
+                  </Button>
+                }
                 placeholder="serendipity"
                 autoFocus
                 autoComplete="off"

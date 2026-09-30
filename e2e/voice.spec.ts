@@ -6,9 +6,12 @@ test('choose a voice in the profile and it carries over to the study screen', as
   await open(page, '/profile')
 
   // Thẻ dùng client:visible: cuộn tới thì mới hydrate và hiện danh sách giọng
-  await page.getByText('Giọng và tốc độ phát âm từ vựng.').scrollIntoViewIfNeeded()
+  await page
+    .locator('[data-slot="card"]', { hasText: 'Giọng và tốc độ phát âm từ vựng.' })
+    .evaluate((card) => card.scrollIntoView({ block: 'center' }))
   const voice = page.getByLabel('Giọng đọc', { exact: true })
-  await expect(voice).toBeVisible()
+  // Lần đầu mở sau khi Vite biên dịch lại module, island client:visible có thể hydrate chậm
+  await expect(voice).toBeVisible({ timeout: 15_000 })
   // Giọng có sẵn tùy máy: chọn giọng đầu tiên trong danh sách (sau "Tự động")
   await voice.click()
   const option = page.getByRole('option').nth(1)
@@ -29,7 +32,10 @@ test('choose a voice in the profile and it carries over to the study screen', as
 
   // Màn học: nút nhỏ mở cùng thiết lập (lưu theo thiết bị)
   await open(page, '/decks')
-  await page.locator('a[href^="/decks/"]').first().click()
+  await page
+    .getByRole('link', { name: /Everyday English/ })
+    .first()
+    .click()
   await page.waitForURL(/\/decks\/[0-9a-f-]{36}$/)
   await open(page, `${page.url()}/study?mode=all`)
   await page.getByRole('button', { name: 'Chỉnh giọng đọc' }).click()

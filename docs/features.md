@@ -100,14 +100,15 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 
 Sau đó **deploy production**.
 
-## F6 — AI sinh nội dung
+## F6 — AI sinh nội dung ✅
 
-- **Nút "Điền bằng AI"** trong form thẻ: điền kết quả vào các ô, user được sửa lại trước khi lưu.
-- **Trang `decks/from-text.astro` + `TextToDeck`:**
-  - Dán văn bản (giới hạn ~5.000 ký tự) và chọn trình độ.
-  - Tick chọn từ trong danh sách xem trước, sửa nội dung.
-  - Lưu thành deck mới.
-- **Trạng thái:** hiển thị đang tải (LLM có thể mất vài giây), lỗi, và số lượt AI còn lại. Khi API trả 429 thì báo đã hết lượt.
+- **Nút "Điền bằng AI"** cạnh nhãn ô "Từ" trong `CardFormDialog`: gửi từ và ngôn ngữ của bộ từ (`en` / `en-GB`), điền nghĩa, phiên âm, loại từ, ví dụ vào các ô để người dùng sửa rồi mới lưu. Toast báo số lượt AI còn lại.
+- **Trang `/decks/from-text` + island `TextToDeck`** (lối vào: nút "Tạo bằng AI" ở trang Bộ từ vựng):
+  - Dán văn bản (tối đa 5.000 ký tự, có bộ đếm) và chọn trình độ (mặc định trình độ trong hồ sơ).
+  - Xem trước: sửa tên bộ từ, tick chọn / bỏ chọn từng từ, sửa từ, loại từ, nghĩa, phiên âm, ví dụ.
+  - Lưu: tạo deck rồi thêm các thẻ đã chọn, chuyển sang trang bộ từ.
+- **Trạng thái:** nút hiện đang tải (AI mất vài giây), lỗi hiển thị theo mã (`ai_unavailable`, `ai_quota_exceeded`, `ai_failed`), số lượt còn lại lấy từ `GET /v1/ai/quota`.
+- **Test:** E2E `e2e/ai.spec.ts` gọi Gemini thật (cần `LLM_API_KEY` trong `memora-api/.dev.vars`); văn bản cố định nên các lần sau trúng cache.
 
 ## F7 — Adaptive SRS
 
@@ -120,7 +121,7 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
 - **`ProgressCharts`** (`client:visible`): số lượt ôn theo ngày, tỉ lệ nhớ theo thời gian, đường cong quên.
 - **Cột "Khả năng nhớ" (%):** hiển thị trong `CardTable` và trên màn học.
 
-## F11 — Chế độ thi trắc nghiệm
+## F11 — Chế độ thi trắc nghiệm ✅
 
 - **Trang `decks/[id]/quiz.astro` + island `QuizSession`:**
   - Chọn số câu (10 / 20) và chiều hỏi (từ → nghĩa, nghĩa → từ). Dữ liệu lấy từ `GET /decks/:id/quiz`.

@@ -63,16 +63,25 @@ const toStudy = progress.due + progress.new
           <GraduationCap /> Học ngay
         </span>
       )}
-      <span
-        class={buttonVariants({
-          size: 'lg',
-          variant: 'outline',
-          className: 'pointer-events-none opacity-50',
-        })}
-        title="Chế độ trắc nghiệm sẽ có ở F11"
-      >
-        <ClipboardCheck /> Kiểm tra
-      </span>
+      {deck.cardCount >= 2 ? (
+        <a
+          href={`/decks/${deck.id}/quiz`}
+          class={buttonVariants({ size: 'lg', variant: 'outline' })}
+        >
+          <ClipboardCheck /> Kiểm tra
+        </a>
+      ) : (
+        <span
+          class={buttonVariants({
+            size: 'lg',
+            variant: 'outline',
+            className: 'pointer-events-none opacity-50',
+          })}
+          title="Cần ít nhất 2 từ để làm trắc nghiệm"
+        >
+          <ClipboardCheck /> Kiểm tra
+        </span>
+      )}
       <a
         href={`/decks/${deck.id}/import`}
         class={buttonVariants({ size: 'lg', variant: 'outline' })}
