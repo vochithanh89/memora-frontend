@@ -342,10 +342,10 @@ export default function QuizSession({ deckId, language, cardCount }: Props) {
           <Button onClick={next} disabled={sending}>
             {sending && <Spinner />}
             {index < questions.length - 1 ? 'Câu tiếp' : 'Xem kết quả'}
-            <Kbd className="ml-1">Enter</Kbd>
+            <Kbd className="ml-1 hidden pointer-fine:inline-flex">Enter</Kbd>
           </Button>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground pointer-coarse:hidden">
             Chọn đáp án hoặc bấm phím <Kbd>1</Kbd>–<Kbd>{question.options.length}</Kbd>
           </p>
         )}

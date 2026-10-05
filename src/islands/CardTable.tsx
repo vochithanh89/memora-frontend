@@ -3,6 +3,7 @@ import { Pencil, Plus, Search, Trash2, Volume2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import CardFormDialog from '@/components/deck/CardFormDialog'
+import { RecallMeter } from '@/components/deck/RecallMeter'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -150,7 +151,7 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
                 <TableHead className="w-[22%]">Từ</TableHead>
                 <TableHead className="w-[26%]">Nghĩa</TableHead>
                 <TableHead className="hidden md:table-cell">Ví dụ</TableHead>
-                <TableHead className="w-28">Trạng thái</TableHead>
+                <TableHead className="w-32">Trạng thái</TableHead>
                 <TableHead className="w-24 text-right">
                   <span className="sr-only">Thao tác</span>
                 </TableHead>
@@ -189,6 +190,9 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
                     >
                       {STATUS_META[card.status].label}
                     </span>
+                    {card.recallProbability !== null && (
+                      <RecallMeter value={card.recallProbability} className="mt-1.5 flex" />
+                    )}
                   </TableCell>
                   <TableCell className="text-right align-top">
                     <Button

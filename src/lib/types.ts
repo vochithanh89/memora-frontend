@@ -69,6 +69,8 @@ export type Card = CardFields & {
   deckId: string
   status: CardStatus
   dueAt: string | null
+  /** Khả năng nhớ ước tính lúc này (0–1, F9); null khi chưa học */
+  recallProbability: number | null
   createdAt: string
   updatedAt: string
 }
@@ -77,6 +79,8 @@ export type StudyCard = CardFields & {
   id: string
   deckId: string
   status: CardStatus
+  /** Khả năng nhớ ước tính lúc này (0–1, F9); null với thẻ mới */
+  recallProbability: number | null
   /** Chỉ có ở danh sách "Ôn tập hôm nay" (thẻ từ nhiều deck) */
   deckTitle?: string
   deckLanguage?: string
@@ -152,4 +156,17 @@ export type AiCard = {
   ipa: string
   partOfSpeech: string
   example: string
+}
+
+/** `GET /v1/stats/timeline?days=` (F9) */
+export type TimelineDay = { date: string; reviews: number; recalled: number; newCards: number }
+
+/** `GET /v1/stats/forgetting-curve?days=` (F9): tỉ lệ nhớ theo khoảng cách từ lần ôn trước */
+export type ForgettingBucket = {
+  label: string
+  fromDays: number
+  toDays: number | null
+  reviews: number
+  /** null khi nhóm chưa có lượt ôn nào */
+  recallRate: number | null
 }

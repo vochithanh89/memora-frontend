@@ -27,6 +27,7 @@ import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { speak } from '@/lib/tts'
 import type { StudyCard } from '@/lib/types'
+import { RecallMeter } from '@/components/deck/RecallMeter'
 import VoiceSettings from './VoiceSettings'
 
 type Props = {
@@ -63,6 +64,15 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
 
   const card = queue[index]
   const cardLanguage = card?.deckLanguage ?? language
+
+  // --- Vuốt thẻ (màn hình cảm ứng): sau khi lật, vuốt phải = đã nhớ, vuốt trái = chưa nhớ ---
+  const SWIPE_THRESHOLD = 90
+  const [dragX, setDragX] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const swipe = useRef<{ startX: number; moved: boolean } | null>(null)
+  // Vừa vuốt xong thì bỏ qua click trình duyệt bắn ngay sau đó (không lật thẻ). Dùng mốc thời gian
+  // thay vì cờ: có lần vuốt không kèm click, cờ còn lại sẽ nuốt mất lần chạm kế tiếp.
+  const suppressClickUntil = useRef(0)
 
   useEffect(() => {
     shownAt.current = performance.now()
@@ -234,12 +244,59 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
         aria-label={
           flipped ? `Nghĩa: ${card.meaning}. Bấm để lật lại` : `${card.word}. Bấm để xem nghĩa`
         }
-        onClick={flip}
+        onClick={() => {
+          if (performance.now() < suppressClickUntil.current) return
+          flip()
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.stopPropagation()
         }}
-        className="relative aspect-[3/2] w-full cursor-pointer rounded-3xl outline-none perspective-distant focus-visible:ring-4 focus-visible:ring-ring/50 sm:aspect-[16/9]"
+        onPointerDown={(e) => {
+          if (e.pointerType === 'mouse') return
+          swipe.current = { startX: e.clientX, moved: false }
+          setDragging(true)
+        }}
+        onPointerMove={(e) => {
+          const s = swipe.current
+          if (!s) return
+          const dx = e.clientX - s.startX
+          if (Math.abs(dx) > 8) s.moved = true
+          // Chưa lật thì chưa được chấm: thẻ chỉ nhích nhẹ
+          setDragX(flipped && !sending ? dx : dx * 0.15)
+        }}
+        onPointerUp={() => {
+          const s = swipe.current
+          swipe.current = null
+          setDragging(false)
+          if (!s?.moved) return
+          suppressClickUntil.current = performance.now() + 400
+          if (flipped && !sending && Math.abs(dragX) >= SWIPE_THRESHOLD) void grade(dragX > 0)
+          setDragX(0)
+        }}
+        onPointerCancel={() => {
+          swipe.current = null
+          setDragging(false)
+          setDragX(0)
+        }}
+        style={{
+          transform: dragX ? `translateX(${dragX}px) rotate(${dragX / 25}deg)` : undefined,
+          transition: dragging ? 'none' : 'transform 200ms ease-out',
+        }}
+        className="relative aspect-[3/2] w-full cursor-pointer touch-pan-y rounded-3xl outline-none select-none perspective-distant focus-visible:ring-4 focus-visible:ring-ring/50 sm:aspect-[16/9]"
       >
+        {/* Nhãn khi vuốt: đậm dần theo khoảng vuốt */}
+        {flipped && Math.abs(dragX) > 20 && (
+          <span
+            className={`absolute top-4 z-10 rounded-full px-3 py-1 text-sm font-semibold shadow ${
+              dragX > 0
+                ? 'right-4 bg-success text-primary-foreground'
+                : 'left-4 bg-card text-foreground'
+            }`}
+            style={{ opacity: Math.min(1, Math.abs(dragX) / SWIPE_THRESHOLD) }}
+          >
+            {dragX > 0 ? 'Đã nhớ ✓' : 'Chưa nhớ'}
+          </span>
+        )}
         <div
           className={`relative size-full transition-transform duration-500 transform-3d motion-reduce:transition-none ${flipped ? 'rotate-y-180' : ''}`}
         >
@@ -257,7 +314,10 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
               )}
             </div>
             <p className="text-center text-sm text-muted-foreground">
-              Bấm vào thẻ hoặc <Kbd>Space</Kbd> để xem nghĩa
+              <span className="pointer-coarse:hidden">
+                Bấm vào thẻ hoặc <Kbd>Space</Kbd> để xem nghĩa
+              </span>
+              <span className="hidden pointer-coarse:inline">Chạm vào thẻ để xem nghĩa</span>
             </p>
           </div>
           {/* Mặt sau */}
@@ -280,7 +340,7 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
           disabled={!flipped || sending}
           onClick={() => grade(false)}
         >
-          <X /> Chưa nhớ <Kbd className="ml-1 hidden sm:inline-flex">1</Kbd>
+          <X /> Chưa nhớ <Kbd className="ml-1 hidden pointer-fine:inline-flex">1</Kbd>
         </Button>
         <Button
           size="lg"
@@ -289,14 +349,18 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
           onClick={() => grade(true)}
         >
           {sending ? <Spinner /> : <Check />} Đã nhớ{' '}
-          <Kbd className="ml-1 hidden bg-primary-foreground/20 text-primary-foreground sm:inline-flex">
+          <Kbd className="ml-1 hidden bg-primary-foreground/20 text-primary-foreground pointer-fine:inline-flex">
             2
           </Kbd>
         </Button>
       </div>
-      {!flipped && (
+      {!flipped ? (
         <p className="mt-3 text-center text-sm text-muted-foreground">
           Hãy tự nhớ nghĩa trước, rồi lật thẻ để tự đánh giá.
+        </p>
+      ) : (
+        <p className="mt-3 hidden text-center text-sm text-muted-foreground pointer-coarse:block">
+          Hoặc vuốt thẻ: sang phải nếu đã nhớ, sang trái nếu chưa nhớ.
         </p>
       )}
 
@@ -305,7 +369,7 @@ export default function FlashcardSession({ cards, language, backHref, backLabel 
         <Button variant="ghost" onClick={() => goTo(index - 1)} disabled={index === 0}>
           <ArrowLeft /> Trước
         </Button>
-        <p className="hidden text-xs text-muted-foreground sm:block">
+        <p className="hidden text-xs text-muted-foreground pointer-fine:sm:block">
           <Kbd>←</Kbd> <Kbd>→</Kbd> chuyển thẻ · <Kbd>P</Kbd> phát âm
         </p>
         <Button
@@ -335,6 +399,10 @@ function CardHeader({
         {card.deckTitle ?? (card.status === 'new' ? 'Từ mới' : 'Ôn tập')}
       </span>
       <div className="flex items-center gap-2">
+        {/* Khả năng nhớ ước tính trước lượt ôn này (F9) */}
+        {result === undefined && card.recallProbability !== null && (
+          <RecallMeter value={card.recallProbability} />
+        )}
         {result !== undefined && (
           <span className={result ? 'text-success' : 'text-foreground'}>
             {result ? 'Đã nhớ ✓' : 'Chưa nhớ'}

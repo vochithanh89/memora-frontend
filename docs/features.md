@@ -114,12 +114,18 @@ Sau đó **deploy production**.
 
 - Không có việc frontend riêng. Tuần này frontend làm F11 (trắc nghiệm).
 
-## F9 — Dashboard nâng cao
+## F9 — Dashboard nâng cao ✅
 
 Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
 
-- **`ProgressCharts`** (`client:visible`): số lượt ôn theo ngày, tỉ lệ nhớ theo thời gian, đường cong quên.
-- **Cột "Khả năng nhớ" (%):** hiển thị trong `CardTable` và trên màn học.
+- **`ProgressCharts`** (`client:visible`, trên dashboard khi đã có lượt ôn), vẽ bằng SVG / HTML thuần, không thêm thư viện:
+  - Bộ lọc 7 / 30 / 90 ngày (một hàng phía trên, áp dụng cho mọi biểu đồ; đang tải thì giữ biểu đồ cũ, làm mờ).
+  - **Lượt ôn mỗi ngày:** cột chồng Đã nhớ (xanh `primary`) / Chưa nhớ (cam `warning`), có chú thích, tooltip theo cột.
+  - **Tỉ lệ nhớ đúng mỗi ngày:** đường, chỉ các ngày có ôn, nhãn giá trị mới nhất, crosshair + tooltip.
+  - **Đường cong quên:** cột ngang theo khoảng thời gian từ lần ôn trước, kèm % và số lượt (đọc được trên mobile).
+  - **Bảng số liệu** ("Xem bảng số liệu") cho mọi giá trị trong biểu đồ.
+  - Màu theo skill dataviz: cặp xanh / cam đã chạy script kiểm tra (độ tương phản, phân biệt được với người mù màu). Cặp xanh lá / vàng của badge trạng thái không đạt nên không dùng cho biểu đồ.
+- **Khả năng nhớ (%)**: `RecallMeter` (thanh đo + %, màu xanh ≥ 70%, cam 40–70%, đỏ < 40%) dưới badge trạng thái trong `CardTable` và ở đầu thẻ trên màn học (trước khi chấm).
 
 ## F11 — Chế độ thi trắc nghiệm ✅
 
@@ -164,7 +170,9 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
 
 ## F10 — Hoàn thiện
 
-- **Responsive:** tối ưu cho mobile / tablet; màn học hỗ trợ vuốt.
+**Đã xong phần mobile:** thanh tab dưới đáy, 1rem = 14px dưới `md`, rà toàn bộ trang ở 390px, vuốt thẻ trên màn học, ẩn gợi ý phím tắt trên màn hình cảm ứng (E2E `e2e/mobile.spec.ts`). Còn lại: CSP, custom domain, kiểm tra Service Binding production.
+
+- **Responsive:** tối ưu cho mobile / tablet; màn học hỗ trợ vuốt. ✅
 - **Giảm JS:** island nào không cần tải ngay thì đổi sang `client:visible` / `client:idle`.
 - **Bảo mật:** thêm header CSP.
 - **Deploy:** gắn custom domain; kiểm tra Service Binding trên production; toàn bộ E2E phải xanh mới được deploy.

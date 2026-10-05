@@ -128,7 +128,10 @@ Deploy:
   - Toast luôn `theme="light"` (app chưa có chế độ tối).
 - **AI (F6):** gọi `/v1/ai/autofill` (nút "Điền bằng AI" trong `CardFormDialog`) và `/v1/ai/text-to-deck` (`TextToDeck`). AI chỉ điền / gợi ý, người dùng xem lại rồi mới lưu. Hiện số lượt còn lại từ `quota` trong phản hồi.
 - **Trắc nghiệm (F11):** `QuizSession` gửi mỗi câu qua `POST /reviews` với `source: 'quiz'`; `responseMs` đo từ lúc hiện câu hỏi.
+- **Biểu đồ (F9):** `ProgressCharts` vẽ bằng SVG thuần theo skill dataviz (cột ≤ 24px bo 4px ở đầu, khe 2px, đường 2px, lưới 1px nét liền, tooltip + bảng số liệu). Đổi màu biểu đồ thì chạy lại script kiểm tra màu của skill. Khả năng nhớ hiển thị bằng `RecallMeter`.
+- **Cảm ứng:** gợi ý phím tắt (`Kbd`, "bấm Space"…) chỉ hiện với `pointer-fine:`; màn hình cảm ứng dùng `pointer-coarse:` để hiện lời hướng dẫn chạm / vuốt.
 - **Màn học:**
+  - Vuốt thẻ (chỉ pointer touch / pen, sau khi lật): phải = đã nhớ, trái = chưa nhớ, ngưỡng 90px. Click trong 400ms sau cú vuốt bị bỏ qua.
   - Đo `responseMs` **từ lúc thẻ hiện ra đến lúc lật**, tức thời gian nhớ lại nghĩa. API dùng giá trị này để chấm điểm SM-2 (< 3s → 5, < 8s → 4) và làm feature cho mô hình HLR.
   - Gửi kèm `clientReviewId`.
   - Khóa nút trong lúc đang gửi.
