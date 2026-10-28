@@ -1,0 +1,169 @@
+---
+import { Check, Crown, FlaskConical, Minus, Timer } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import CheckoutButton from '@/islands/CheckoutButton'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { formatCountdown, formatDate, formatVnd, PREMIUM_FEATURES, planState } from '@/lib/plan'
+import { serverApi } from '@/lib/server-fetch'
+import type { Plan } from '@/lib/types'
+
+// Gói Premium và thanh toán qua VNPay (F16)
+const user = Astro.locals.user!
+const plan = await serverApi<Plan & { paymentEnabled: boolean; sandbox: boolean }>(
+  Astro,
+  '/v1/billing/plan',
+)
+const state = planState(plan)
+const date = (iso: string) => formatDate(iso, user.timezone)
+
+const FREE_FEATURES = [
+  'Học và ôn flashcard không giới hạn',
+  'Lịch ôn thông minh SM-2',
+  `Tạo tối đa ${plan.freeDeckLimit} bộ từ, nhập từ file CSV`,
+  'Kiểm tra trình độ, thống kê tổng quan',
+]
+
+const PAYMENT_STATUS = {
+  paid: { label: 'Thành công', variant: 'secondary' },
+  failed: { label: 'Không thành công', variant: 'outline' },
+  pending: { label: 'Đang chờ', variant: 'outline' },
+} as const
+---
+
+<AppLayout
+  title="Memora Premium"
+  description="Mở khóa AI, trắc nghiệm, thư viện bộ từ mẫu và biểu đồ tiến độ."
+>
+  <div class="grid gap-6">
+    <!-- Gói hiện tại -->
+    <section
+      class:list={[
+        'flex flex-wrap items-center gap-3 rounded-xl border px-5 py-4',
+        state === 'premium' ? 'border-highlight/50 bg-highlight/10' : 'bg-card',
+      ]}
+    >
+      {state === 'premium' ? (
+        <Crown className="text-warning size-5 shrink-0" />
+      ) : (
+        <Timer className="text-primary size-5 shrink-0" />
+      )}
+      <p class="min-w-0 flex-1">
+        {state === 'premium' && (
+          <>
+            Bạn đang dùng <strong>Premium</strong> đến hết ngày{' '}
+            <strong>{date(plan.premiumUntil!)}</strong>.
+          </>
+        )}
+        {state === 'trial' && (
+          <>
+            Bạn đang dùng thử Premium, còn{' '}
+            <strong class="tabular-nums">{formatCountdown(plan.trialSecondsLeft)}</strong> sử dụng.
+          </>
+        )}
+        {state === 'free' && (
+          <>
+            Bạn đang dùng gói <strong>Miễn phí</strong>.
+          </>
+        )}
+      </p>
+    </section>
+
+    <div class="grid items-start gap-6 md:grid-cols-2">
+      <!-- Miễn phí -->
+      <section class="bg-card grid gap-5 rounded-2xl border p-6">
+        <div>
+          <h2 class="text-lg font-semibold">Miễn phí</h2>
+          <p class="mt-1 text-3xl font-bold tracking-tight">0đ</p>
+        </div>
+        <ul class="grid gap-2.5 text-sm">
+          {FREE_FEATURES.map((f) => (
+            <li class="flex gap-2">
+              <Check className="text-success mt-0.5 size-4 shrink-0" /> {f}
+            </li>
+          ))}
+          {PREMIUM_FEATURES.slice(0, 4).map((f) => (
+            <li class="text-muted-foreground flex gap-2">
+              <Minus className="mt-0.5 size-4 shrink-0" /> {f.title}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Premium -->
+      <section class="bg-card ring-primary grid gap-5 rounded-2xl border p-6 ring-2">
+        <div>
+          <h2 class="flex items-center gap-2 text-lg font-semibold">
+            <Crown className="text-warning size-5" /> Premium
+          </h2>
+          <p class="mt-1 text-3xl font-bold tracking-tight">
+            {formatVnd(plan.price)}
+            <span class="text-muted-foreground text-base font-normal">/ {plan.days} ngày</span>
+          </p>
+        </div>
+        <ul class="grid gap-3 text-sm">
+          <li class="flex gap-2">
+            <Check className="text-success mt-0.5 size-4 shrink-0" /> Mọi tính năng của gói Miễn phí
+          </li>
+          {PREMIUM_FEATURES.map((f) => (
+            <li class="flex gap-2">
+              <Check className="text-success mt-0.5 size-4 shrink-0" />
+              <span>
+                <span class="font-medium">{f.title}</span>
+                <span class="text-muted-foreground block">{f.hint}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div class="grid gap-2">
+          <CheckoutButton
+            client:load
+            disabled={!plan.paymentEnabled}
+            label={
+              state === 'premium'
+                ? `Gia hạn thêm ${plan.days} ngày`
+                : `Thanh toán ${formatVnd(plan.price)} qua VNPay`
+            }
+          />
+          <p class="text-muted-foreground text-center text-xs">
+            {plan.paymentEnabled
+              ? 'Thanh toán một lần, không tự động gia hạn. Còn hạn thì được cộng nối tiếp.'
+              : 'Thanh toán trực tuyến hiện chưa được bật.'}
+          </p>
+        </div>
+        {plan.sandbox && (
+          <div class="bg-muted/60 grid gap-1 rounded-lg px-4 py-3 text-xs">
+            <p class="flex items-center gap-1.5 font-medium">
+              <FlaskConical className="size-3.5" /> Môi trường thử nghiệm (VNPay sandbox)
+            </p>
+            <p class="text-muted-foreground">
+              Không trừ tiền thật. Chọn ngân hàng NCB, thẻ{' '}
+              <span class="font-mono">9704198526191432198</span>, tên NGUYEN VAN A, ngày phát hành
+              07/15, OTP <span class="font-mono">123456</span>.
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+
+    {plan.payments.length > 0 && (
+      <section>
+        <h2 class="mb-3 text-lg font-semibold">Lịch sử thanh toán</h2>
+        <ul class="bg-card divide-y rounded-xl border">
+          {plan.payments.map((p) => (
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+              <span class="min-w-0 flex-1">
+                <span class="font-medium">Premium {p.months * plan.days} ngày</span>
+                <span class="text-muted-foreground block font-mono text-xs">{p.txnRef}</span>
+              </span>
+              <span class="text-muted-foreground">{date(p.createdAt)}</span>
+              <span class="font-medium tabular-nums">{formatVnd(p.amount)}</span>
+              <Badge variant={PAYMENT_STATUS[p.status].variant}>
+                {PAYMENT_STATUS[p.status].label}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+  </div>
+</AppLayout>

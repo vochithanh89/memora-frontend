@@ -1,0 +1,94 @@
+---
+import { ArrowRight, Check, Crown, Minus } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { FREE_DECK_LIMIT, PREMIUM_FEATURES, TRIAL_MINUTES } from '@/lib/plan'
+
+// Bảng giá (F16). Giá thật và nút thanh toán ở trang /pricing (cần đăng nhập).
+const user = Astro.locals.user
+
+const freeFeatures = [
+  'Học và ôn flashcard không giới hạn',
+  'Lịch ôn SM-2 theo độ khó từng từ',
+  `Tự tạo tối đa ${FREE_DECK_LIMIT} bộ từ, nhập từ file CSV`,
+  'Kiểm tra trình độ, thống kê tổng quan',
+]
+---
+
+<section id="bang-gia" class="bg-muted/40 scroll-mt-16 border-y py-20 md:py-28">
+  <div class="mx-auto max-w-5xl px-4 sm:px-6">
+    <div class="mx-auto max-w-2xl text-center">
+      <p class="text-primary text-sm font-semibold tracking-wide uppercase">Bảng giá</p>
+      <h2 class="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        Học miễn phí, nâng cấp khi cần
+      </h2>
+      <p class="text-muted-foreground mt-4 text-lg text-pretty">
+        Tài khoản mới được dùng thử mọi tính năng Premium trong {TRIAL_MINUTES} phút sử dụng.
+      </p>
+    </div>
+
+    <div class="mt-14 grid items-start gap-6 md:grid-cols-2">
+      <div class="bg-card grid gap-6 rounded-2xl border p-6 sm:p-8">
+        <div>
+          <h3 class="text-lg font-semibold">Miễn phí</h3>
+          <p class="mt-2 text-4xl font-bold tracking-tight">0đ</p>
+        </div>
+        <ul class="grid gap-3 text-sm">
+          {freeFeatures.map((f) => (
+            <li class="flex gap-2">
+              <Check className="text-success mt-0.5 size-4 shrink-0" /> {f}
+            </li>
+          ))}
+          {PREMIUM_FEATURES.slice(0, 4).map((f) => (
+            <li class="text-muted-foreground flex gap-2">
+              <Minus className="mt-0.5 size-4 shrink-0" /> {f.title}
+            </li>
+          ))}
+        </ul>
+        <a
+          href={user ? '/dashboard' : '/register'}
+          class={buttonVariants({ variant: 'outline', size: 'lg' })}
+        >
+          {user ? 'Vào ứng dụng' : 'Tạo tài khoản miễn phí'}
+        </a>
+      </div>
+
+      <div class="bg-card ring-primary relative grid gap-6 rounded-2xl border p-6 ring-2 sm:p-8">
+        <span class="bg-primary text-primary-foreground absolute -top-3 left-6 rounded-full px-3 py-0.5 text-xs font-semibold">
+          Dùng thử {TRIAL_MINUTES} phút
+        </span>
+        <div>
+          <h3 class="flex items-center gap-2 text-lg font-semibold">
+            <Crown className="text-warning size-5" /> Premium
+          </h3>
+          <p class="mt-2 text-4xl font-bold tracking-tight">
+            99.000đ
+            <span class="text-muted-foreground text-base font-normal">/ 30 ngày</span>
+          </p>
+        </div>
+        <ul class="grid gap-3 text-sm">
+          <li class="flex gap-2">
+            <Check className="text-success mt-0.5 size-4 shrink-0" /> Mọi tính năng của gói Miễn phí
+          </li>
+          {PREMIUM_FEATURES.map((f) => (
+            <li class="flex gap-2">
+              <Check className="text-success mt-0.5 size-4 shrink-0" />
+              <span>
+                <span class="font-medium">{f.title}</span>
+                <span class="text-muted-foreground block">{f.hint}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div class="grid gap-2">
+          <a href={user ? '/pricing' : '/register'} class={buttonVariants({ size: 'lg' })}>
+            {user ? 'Nâng cấp Premium' : 'Dùng thử miễn phí'}
+            <ArrowRight />
+          </a>
+          <p class="text-muted-foreground text-center text-xs">
+            Thanh toán một lần qua VNPay, không tự động gia hạn.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

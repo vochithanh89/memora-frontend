@@ -4,10 +4,11 @@ import DeckCard from '@/components/deck/DeckCard.astro'
 import DeckProgressBar from '@/components/deck/DeckProgressBar.astro'
 import { buttonVariants } from '@/components/ui/button'
 import LibraryDeckCard from '@/components/library/LibraryDeckCard.astro'
+import PremiumGate from '@/components/PremiumGate.astro'
 import ProgressCharts from '@/islands/ProgressCharts'
 import AppLayout from '@/layouts/AppLayout.astro'
 import { serverApi } from '@/lib/server-fetch'
-import type { DeckList, LibraryDeck, Overview } from '@/lib/types'
+import { hasPremiumAccess, type DeckList, type LibraryDeck, type Overview } from '@/lib/types'
 
 const user = Astro.locals.user!
 const [stats, recent, recommended] = await Promise.all([
@@ -114,10 +115,18 @@ const tiles = [
     </section>
   )}
 
-  <!-- Biểu đồ (F9): tải khi cuộn tới -->
+  <!-- Biểu đồ (F9, Premium): tải khi cuộn tới -->
   {stats.totalReviews > 0 && (
     <div class="mb-8">
-      <ProgressCharts client:visible />
+      {hasPremiumAccess(user) ? (
+        <ProgressCharts client:visible />
+      ) : (
+        <PremiumGate
+          feature="Biểu đồ tiến độ"
+          description="Xem số lượt ôn theo ngày và khả năng nhớ của bạn giảm dần theo thời gian."
+          class="max-w-none"
+        />
+      )}
     </div>
   )}
 

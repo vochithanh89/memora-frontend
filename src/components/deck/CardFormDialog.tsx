@@ -15,7 +15,7 @@ import {
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { notifyError } from '@/lib/errors'
 import { PARTS_OF_SPEECH } from '@/lib/part-of-speech'
 import type { AiCard, AiQuota, Card } from '@/lib/types'
 import { useForm } from '@/lib/use-form'
@@ -88,7 +88,7 @@ export default function CardFormDialog({
         description: `Còn ${res.quota.remaining}/${res.quota.limit} lượt AI hôm nay.`,
       })
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
     } finally {
       setFilling(false)
     }

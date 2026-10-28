@@ -37,6 +37,8 @@ type Props = {
   /** Nhãn của lựa chọn giá trị rỗng (vd "Không chọn"); bỏ trống thì không có lựa chọn này */
   emptyLabel?: string
   placeholder?: string
+  /** Ô chọn không có `<label>` đi kèm (vd bộ lọc) */
+  'aria-label'?: string
   className?: string
 }
 
@@ -53,6 +55,7 @@ export function SelectField({
   groups = [],
   emptyLabel,
   placeholder,
+  'aria-label': ariaLabel,
   className,
 }: Props) {
   const change = (next: string) => {
@@ -75,6 +78,7 @@ export function SelectField({
       <SelectTrigger
         id={id}
         aria-invalid={field?.['aria-invalid']}
+        aria-label={ariaLabel}
         className={cn('w-full', className)}
       >
         <SelectValue placeholder={placeholder} />

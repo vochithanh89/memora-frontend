@@ -7,7 +7,7 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 ## Tài liệu
 
 - [docs/architecture.md](docs/architecture.md) — quyết định kỹ thuật, cấu trúc thư mục.
-- [docs/features.md](docs/features.md) — chức năng F0–F13 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
+- [docs/features.md](docs/features.md) — chức năng F0–F17 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
 - [docs/deploy.md](docs/deploy.md) — CI/CD và phát hành.
 - `docs/logo.png` — logo gốc, bản đang dùng nằm ở `public/logo.png`.
 - Tài liệu Astro: https://docs.astro.build (routing, middleware, framework components, styling).
@@ -69,7 +69,8 @@ Deploy:
   - Ô chọn dùng `SelectField` (`src/components/form/select-field.tsx`, bọc Select của shadcn), không dùng `<select>` / `NativeSelect`. Gắn với `useForm` bằng `field={form.field('…')}`; lựa chọn rỗng khai báo qua `emptyLabel` (Radix không cho item có value `""`). Danh sách dài cần tìm kiếm thì dùng combobox Popover + Command như `TimezoneCombobox`.
   - Component shadcn nhiều phần dùng context (Avatar, Tooltip…) không ghép được trong `.astro`, vì mỗi component React render riêng. Dùng chúng bên trong island, hoặc viết HTML thường.
   - Nút phát âm trong trang SSR: `SpeakButton.astro`, không cần island. Mọi chỗ phát âm đều gọi `speak()` (`src/lib/tts.ts`): hàm này tự đọc giọng và tốc độ người dùng đã chọn (localStorage, theo thiết bị). Giọng chọn khác vùng với bộ từ (`en-GB` / `en-US`) thì bộ từ được ưu tiên. Loại từ chọn từ `PARTS_OF_SPEECH` (`src/lib/part-of-speech.ts`).
-  - Toast dùng `sonner` (`toast()`); `<Toaster>` đã có sẵn trong `BaseLayout`.
+  - Toast dùng `sonner` (`toast()`); `<Toaster>` đã có sẵn trong `BaseLayout`. Lỗi API báo bằng toast thì gọi `notifyError(err)` (`src/lib/errors.ts`), không gọi `toast.error(errorMessage(err))`: lỗi 402 Premium sẽ có thêm nút "Xem gói Premium".
+  - `SelectField` dùng làm bộ lọc (không có `<label>`) thì truyền `aria-label`.
 - **Layout:**
   - `BaseLayout` (html / head) → `AppLayout` (cho trang cần đăng nhập) / `AuthLayout`.
   - `AppLayout`: desktop (từ `md`) có sidebar bên trái; mobile có thanh trên chỉ có logo và thanh tab cố định dưới đáy (5 mục, nhãn ngắn `short`). `main` có `pb-24` để nội dung không bị thanh tab che. Thêm mục menu thì sửa mảng `nav`, cả hai chỗ cùng dùng.
@@ -93,7 +94,7 @@ Deploy:
   - Trang public khai báo trong `PUBLIC_PATHS`; mọi trang khác chưa đăng nhập sẽ bị redirect `/login?next=…` và có `Cache-Control: no-store`.
   - Tham số `next` luôn đi qua `safeNextPath()` để chống open redirect.
   - Sau khi login / logout dùng `window.location.assign/replace` (điều hướng thật), không điều hướng phía client.
-- **Khảo sát ban đầu:** `user.needsOnboarding` thì middleware chuyển mọi trang cần đăng nhập về `/onboarding?next=…`. Tài khoản demo đã làm sẵn (db:seed). Mã mục tiêu / chủ đề và nhãn tiếng Việt ở `src/lib/onboarding.ts`, phải khớp `src/lib/schemas.ts` của API.
+- **Khảo sát ban đầu:** `user.needsOnboarding` thì middleware chuyển mọi trang cần đăng nhập về `/onboarding?next=…`, trừ chính trang đó và `/placement-test`. Tài khoản demo đã làm sẵn (db:seed). Mã mục tiêu / chủ đề / nhóm tuổi và nhãn tiếng Việt ở `src/lib/onboarding.ts`, phải khớp `src/lib/schemas.ts` của API. Bài kiểm tra trình độ (`PlacementTest`, F14) được nhúng trong khảo sát để không mất câu trả lời; trang `/placement-test` dùng cho lúc làm lại từ Hồ sơ.
 - **Luồng auth qua email và Google:**
   - Đăng ký xong **chưa đăng nhập**: `RegisterForm` chuyển sang màn "Kiểm tra hộp thư".
   - `/verify-email?token=` gọi API bằng POST sau khi hydrate (không xác thực ngay khi GET trang), để trình quét link của hộp thư không dùng mất token.
@@ -128,6 +129,12 @@ Deploy:
   - Toast luôn `theme="light"` (app chưa có chế độ tối).
 - **AI (F6):** gọi `/v1/ai/autofill` (nút "Điền bằng AI" trong `CardFormDialog`) và `/v1/ai/text-to-deck` (`TextToDeck`). AI chỉ điền / gợi ý, người dùng xem lại rồi mới lưu. Hiện số lượt còn lại từ `quota` trong phản hồi.
 - **Trắc nghiệm (F11):** `QuizSession` gửi mỗi câu qua `POST /reviews` với `source: 'quiz'`; `responseMs` đo từ lúc hiện câu hỏi.
+- **Premium (F16):**
+  - Tính năng Premium (AI, trắc nghiệm, thêm bộ thư viện, biểu đồ) kiểm tra ở SSR bằng `hasPremiumAccess(user)`: không đủ quyền thì render `PremiumGate.astro` thay cho nội dung. Gói hiện tại dùng `planState()` và các hàm định dạng trong `src/lib/plan.ts`.
+  - API vẫn là nơi quyết định (402 `premium_required` / `free_deck_limit`), vì dùng thử có thể hết giữa chừng; phía client chỉ cần `notifyError()`.
+  - Dùng thử: `TrialBanner` trong `AppLayout` gửi heartbeat 30 giây / lần khi tab đang hiện. Không thêm chỗ tính giờ khác.
+  - Thanh toán là điều hướng thật sang VNPay (`window.location.assign`), quay về `/billing/return`. Trang đó cập nhật `Astro.locals.user` sau khi API xác nhận đơn.
+- **Độ khó của từ (F17):** nhãn trình độ + độ khó dùng `DifficultyBadge`; thẻ chưa được AI chấm (`difficulty = null`) thì không hiện gì.
 - **Biểu đồ (F9):** `ProgressCharts` vẽ bằng SVG thuần theo skill dataviz (cột ≤ 24px bo 4px ở đầu, khe 2px, đường 2px, lưới 1px nét liền, tooltip + bảng số liệu). Đổi màu biểu đồ thì chạy lại script kiểm tra màu của skill. Khả năng nhớ hiển thị bằng `RecallMeter`.
 - **Cảm ứng:** gợi ý phím tắt (`Kbd`, "bấm Space"…) chỉ hiện với `pointer-fine:`; màn hình cảm ứng dùng `pointer-coarse:` để hiện lời hướng dẫn chạm / vuốt.
 - **Màn học:**

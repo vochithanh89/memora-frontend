@@ -12,13 +12,18 @@ test('redo the onboarding survey from the profile page', async ({ page }) => {
 
   const next = page.getByRole('button', { name: 'Tiếp tục' })
 
-  // 1. Trình độ hiện tại
+  // 1. Nhóm tuổi (F15)
+  await expect(page.getByRole('heading', { name: /nhóm tuổi nào/ })).toBeVisible()
+  await page.getByRole('radio', { name: /Người lớn/ }).check()
+  await next.click()
+
+  // 2. Trình độ hiện tại
   await expect(page.getByRole('heading', { name: /Trình độ tiếng Anh hiện tại/ })).toBeVisible()
   await page.getByRole('radio', { name: /Trung cấp/ }).check()
   await page.screenshot({ path: 'test-results/screens/onboarding-level.png', fullPage: true })
   await next.click()
 
-  // 2. Mục đích + trình độ muốn đạt
+  // 3. Mục đích + trình độ muốn đạt
   await page.getByRole('checkbox', { name: /Thi chứng chỉ/ }).check()
   await page.getByRole('checkbox', { name: 'Công việc', exact: true }).check()
   await page.getByRole('radio', { name: /^B2/ }).check()
@@ -27,14 +32,14 @@ test('redo the onboarding survey from the profile page', async ({ page }) => {
   await page.screenshot({ path: 'test-results/screens/onboarding-goals.png', fullPage: true })
   await next.click()
 
-  // 3. Chủ đề quan tâm: phải chọn ít nhất một
+  // 4. Chủ đề quan tâm: phải chọn ít nhất một
   for (const name of ['Công việc & kinh doanh', 'Du lịch', 'Khoa học & công nghệ']) {
     await page.getByRole('checkbox', { name }).check()
   }
   await page.screenshot({ path: 'test-results/screens/onboarding-interests.png', fullPage: true })
   await next.click()
 
-  // 4. Thời gian mỗi ngày
+  // 5. Thời gian mỗi ngày
   await page.getByRole('radio', { name: /Chăm chỉ/ }).check()
   await page.getByRole('button', { name: 'Hoàn tất' }).click()
 
@@ -48,4 +53,5 @@ test('redo the onboarding survey from the profile page', async ({ page }) => {
   await hydrated(page)
   await expect(page.getByText('Khoa học & công nghệ')).toBeVisible()
   await expect(page.getByText('20 phút')).toBeVisible()
+  await expect(page.getByText(/Người lớn/)).toBeVisible()
 })

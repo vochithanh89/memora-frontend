@@ -7,6 +7,7 @@ const links = [
   { href: '#tinh-nang', label: 'Tính năng' },
   { href: '#cach-hoat-dong', label: 'Cách hoạt động' },
   { href: '#khoa-hoc', label: 'Khoa học' },
+  { href: '#bang-gia', label: 'Bảng giá' },
   { href: '#hoi-dap', label: 'Hỏi đáp' },
 ]
 ---
@@ -17,7 +18,8 @@ const links = [
       <img src="/logo.png" alt="" class="size-8" />
       Memora
     </a>
-    <nav class="text-muted-foreground hidden items-center gap-6 text-sm font-medium md:flex">
+    <!-- Từ lg: ở md (768px) 5 link không đủ chỗ, bị xuống dòng -->
+    <nav class="text-muted-foreground hidden items-center gap-6 text-sm font-medium whitespace-nowrap lg:flex">
       {links.map(({ href, label }) => (
         <a href={href} class="hover:text-foreground transition-colors">
           {label}

@@ -4,33 +4,54 @@ import LibraryDeckCard from '@/components/library/LibraryDeckCard.astro'
 import { buttonVariants } from '@/components/ui/button'
 import AppLayout from '@/layouts/AppLayout.astro'
 import { LEVEL_NAMES } from '@/lib/levels'
+import { AGE_GROUP_LABELS } from '@/lib/onboarding'
 import { serverApi } from '@/lib/server-fetch'
-import { LEVELS, type Level, type LibraryDeck } from '@/lib/types'
+import {
+  AGE_GROUPS,
+  LEVELS,
+  type AgeGroup,
+  type LearnerProfile,
+  type Level,
+  type LibraryDeck,
+} from '@/lib/types'
 
 const user = Astro.locals.user!
-const levelParam = Astro.url.searchParams.get('level')
-const level = LEVELS.find((l) => l === levelParam) ?? null
+const params = Astro.url.searchParams
+const level = LEVELS.find((l) => l === params.get('level')) ?? null
+// Lọc theo nhóm tuổi (F15)
+const age = AGE_GROUPS.find((a) => a === params.get('age')) ?? null
 
-const { items } = await serverApi<{ items: LibraryDeck[] }>(
-  Astro,
-  level ? `/v1/library?level=${level}` : '/v1/library',
-)
+const query = new URLSearchParams()
+if (level) query.set('level', level)
+if (age) query.set('age', age)
+const [{ items }, { profile }] = await Promise.all([
+  serverApi<{ items: LibraryDeck[] }>(Astro, `/v1/library?${query}`),
+  serverApi<{ profile: LearnerProfile | null }>(Astro, '/v1/me/learning-profile'),
+])
 
 // Xem tất cả: nhóm theo trình độ, đưa trình độ của người dùng lên đầu
 const groups = LEVELS.map((l) => ({ level: l, decks: items.filter((d) => d.level === l) }))
   .filter((g) => g.decks.length > 0)
   .sort((a, b) => Number(b.level === user.level) - Number(a.level === user.level))
 
-const filterHref = (l: Level | null) => (l ? `/library?level=${l}` : '/library')
+/** Link lọc: đổi một tiêu chí, giữ tiêu chí còn lại */
+function filterHref(next: { level?: Level | null; age?: AgeGroup | null }) {
+  const q = new URLSearchParams()
+  const l = next.level === undefined ? level : next.level
+  const a = next.age === undefined ? age : next.age
+  if (l) q.set('level', l)
+  if (a) q.set('age', a)
+  return q.size > 0 ? `/library?${q}` : '/library'
+}
 ---
 
 <AppLayout
   title="Thư viện bộ từ"
-  description="Các bộ từ vựng có sẵn theo trình độ — thêm vào bộ từ của bạn và học ngay."
+  description="Các bộ từ vựng có sẵn theo trình độ và lứa tuổi — thêm vào bộ từ của bạn và học ngay."
 >
-  <nav class="mb-6 flex flex-wrap gap-1.5" aria-label="Lọc theo trình độ">
+  <nav class="mb-2 flex flex-wrap gap-1.5" aria-label="Lọc theo trình độ">
     <a
-      href={filterHref(null)}
+      href={filterHref({ level: null })}
       aria-current={level === null ? 'true' : undefined}
       class={buttonVariants({ size: 'sm', variant: level === null ? 'secondary' : 'ghost' })}
     >
@@ -38,7 +59,7 @@ const filterHref = (l: Level | null) => (l ? `/library?level=${l}` : '/library')
     </a>
     {LEVELS.map((l) => (
       <a
-        href={filterHref(l)}
+        href={filterHref({ level: l })}
         aria-current={level === l ? 'true' : undefined}
         class={buttonVariants({ size: 'sm', variant: level === l ? 'secondary' : 'ghost' })}
         title={LEVEL_NAMES[l]}
@@ -46,6 +67,28 @@ const filterHref = (l: Level | null) => (l ? `/library?level=${l}` : '/library')
         {l}
         {user.level === l && (
           <span class="bg-primary size-1.5 rounded-full" aria-label="Trình độ của bạn" />
+        )}
+      </a>
+    ))}
+  </nav>
+  <nav class="mb-6 flex flex-wrap gap-1.5" aria-label="Lọc theo lứa tuổi">
+    <a
+      href={filterHref({ age: null })}
+      aria-current={age === null ? 'true' : undefined}
+      class={buttonVariants({ size: 'sm', variant: age === null ? 'secondary' : 'ghost' })}
+    >
+      Mọi lứa tuổi
+    </a>
+    {AGE_GROUPS.map((a) => (
+      <a
+        href={filterHref({ age: a })}
+        aria-current={age === a ? 'true' : undefined}
+        class={buttonVariants({ size: 'sm', variant: age === a ? 'secondary' : 'ghost' })}
+        title={AGE_GROUP_LABELS[a].hint}
+      >
+        {AGE_GROUP_LABELS[a].label}
+        {profile?.ageGroup === a && (
+          <span class="bg-primary size-1.5 rounded-full" aria-label="Nhóm tuổi của bạn" />
         )}
       </a>
     ))}
@@ -62,6 +105,10 @@ const filterHref = (l: Level | null) => (l ? `/library?level=${l}` : '/library')
         để Memora gợi ý bộ từ phù hợp.
       </span>
     </p>
+  )}
+
+  {groups.length === 0 && (
+    <p class="text-muted-foreground py-12 text-center">Chưa có bộ từ nào phù hợp với bộ lọc này.</p>
   )}
 
   {groups.map((group) => (

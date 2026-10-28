@@ -1,8 +1,9 @@
 ---
 import { Check } from 'lucide-react'
 
-// Minh họa đường cong quên theo mô hình half-life: p = 2^(-Δ/h).
-// Không ôn: half-life giữ nguyên. Ôn đúng lúc: mỗi lần ôn half-life tăng gấp đôi.
+// Minh họa đường cong quên (giảm theo hàm mũ): không ôn thì trí nhớ giảm nhanh; mỗi lần ôn đúng
+// lúc, trí nhớ giảm chậm hơn nên lần ôn sau cách xa hơn — giống khoảng ôn SM-2 nhân với hệ số dễ.
+// Chỉ là hình minh họa, không phải số liệu thật.
 const WIDTH = 400
 const TOP = 16
 const BOTTOM = 176
@@ -17,7 +18,7 @@ function curve(from: number, to: number, halfLife: number) {
 
 const noReviewPath = `M ${curve(0, WIDTH, 40).join(' L ')}`
 
-// Ôn khi khả năng nhớ xuống 50% (để dễ nhìn; thực tế Memora hẹn ôn ở mức 90%)
+// Ôn khi khả năng nhớ xuống 50% để dễ nhìn; mỗi lần ôn khoảng cách tăng gấp đôi
 const segments = [
   { start: 0, end: 40, halfLife: 40 },
   { start: 40, end: 120, halfLife: 80 },
@@ -28,9 +29,9 @@ const reviewPath = `M ${segments.flatMap((s) => curve(s.start, s.end, s.halfLife
 const reviewPoints = segments.slice(1).map((s) => s.start)
 
 const points = [
-  'Mỗi lần ôn đúng lúc, "chu kỳ bán nhớ" (half-life) của từ dài thêm — lần ôn sau cách xa hơn.',
-  'Half-life được ước lượng từ lịch sử ôn, độ khó của từ và tốc độ bạn trả lời.',
-  'Người mới bắt đầu dùng thuật toán SM-2 kinh điển cho tới khi có đủ dữ liệu cá nhân.',
+  'Mỗi lần nhớ được, khoảng cách tới lần ôn sau được nhân với "hệ số dễ" của từ. Với một từ độ khó trung bình: 1 ngày → 6 ngày → khoảng 2 tuần → hơn một tháng.',
+  'AI chấm độ khó từng từ từ 1 đến 10. Từ khó bắt đầu với hệ số dễ thấp hơn nên được ôn dày hơn ngay từ đầu, không phải đợi bạn quên vài lần.',
+  'Nhớ ra nghĩa nhanh thì hệ số dễ tăng, nhớ chậm hoặc quên thì giảm. Quên thì gặp lại sau 10 phút và học lại từ đầu.',
 ]
 ---
 
@@ -42,9 +43,9 @@ const points = [
         Ôn đúng lúc bạn sắp quên
       </h2>
       <p class="text-muted-foreground mt-4 text-lg text-pretty">
-        Trí nhớ phai dần theo thời gian — đó là đường cong quên Ebbinghaus. Memora dùng mô hình{' '}
-        <span class="text-foreground font-medium">Half-Life Regression</span> (Settles &amp; Meeder,
-        ACL 2016 — nghiên cứu đứng sau Duolingo) để dự đoán khả năng bạn còn nhớ từng từ.
+        Trí nhớ phai dần theo thời gian — đó là đường cong quên Ebbinghaus. Memora hẹn lịch ôn bằng
+        thuật toán lặp lại ngắt quãng <span class="text-foreground font-medium">SM-2</span>{' '}
+        (SuperMemo, nền tảng của Anki), kết hợp độ khó của từng từ do AI đánh giá.
       </p>
       <ul class="mt-8 space-y-4">
         {points.map((point) => (
@@ -57,9 +58,9 @@ const points = [
         ))}
       </ul>
       <p class="bg-muted mt-8 inline-block rounded-lg px-3 py-2 font-mono text-sm">
-        p = 2<sup>−Δ/h</sup>
+        I<sub>sau</sub> = I × EF
         <span class="text-muted-foreground ml-2 font-sans">
-          · Δ: thời gian từ lần ôn trước, h: half-life
+          · I: khoảng cách ôn (ngày), EF: hệ số dễ, ban đầu 2,0–2,9 tùy độ khó
         </span>
       </p>
     </div>

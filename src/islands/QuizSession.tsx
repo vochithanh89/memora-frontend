@@ -16,7 +16,7 @@ import { Kbd } from '@/components/ui/kbd'
 import { Progress } from '@/components/ui/progress'
 import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { errorMessage, notifyError } from '@/lib/errors'
 import { speak } from '@/lib/tts'
 import type { Quiz, QuizDirection, QuizQuestion } from '@/lib/types'
 
@@ -68,7 +68,7 @@ export default function QuizSession({ deckId, language, cardCount }: Props) {
       const quiz = await api<Quiz>(`/v1/decks/${deckId}/quiz?count=${count}&direction=${direction}`)
       play(quiz.questions)
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
     } finally {
       setLoading(false)
     }

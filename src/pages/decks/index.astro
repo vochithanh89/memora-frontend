@@ -1,5 +1,5 @@
 ---
-import { BookOpen, ChevronLeft, ChevronRight, Library, Search, Sparkles } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Crown, Library, Search, Sparkles } from 'lucide-react'
 import DeckCard from '@/components/deck/DeckCard.astro'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/empty'
 import DeckFormDialog from '@/islands/DeckFormDialog'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { FREE_DECK_LIMIT, planState } from '@/lib/plan'
 import { serverApi } from '@/lib/server-fetch'
 import type { DeckList } from '@/lib/types'
 
@@ -31,6 +32,8 @@ const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE)
 if (q) query.set('q', q)
 const { items, total } = await serverApi<DeckList>(Astro, `/v1/decks?${query}`)
 const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+// Gói miễn phí (F16) giới hạn số bộ từ; `total` chỉ là tổng số bộ khi không tìm kiếm
+const isFree = planState(Astro.locals.user!) === 'free'
 
 /** Link giữ nguyên các tham số lọc hiện tại, chỉ đổi những giá trị truyền vào. */
 const hrefWith = (changes: Record<string, string | number>) => {
@@ -53,6 +56,22 @@ const hrefWith = (changes: Record<string, string | number>) => {
     </a>
     <DeckFormDialog client:idle />
   </Fragment>
+
+  {isFree && !q && (
+    <p class="bg-highlight/10 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg px-4 py-2.5 text-sm">
+      <Crown className="text-warning size-4 shrink-0" />
+      <span class="flex-1">
+        Gói miễn phí: đã dùng{' '}
+        <strong class="tabular-nums">
+          {Math.min(total, FREE_DECK_LIMIT)}/{FREE_DECK_LIMIT}
+        </strong>{' '}
+        bộ từ.
+      </span>
+      <a href="/pricing" class="text-primary font-medium hover:underline">
+        Nâng cấp để tạo thêm
+      </a>
+    </p>
+  )}
 
   <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <form method="get" class="relative sm:w-80" role="search">

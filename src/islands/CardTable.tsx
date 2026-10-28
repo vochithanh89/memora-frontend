@@ -1,8 +1,8 @@
 import { navigate } from 'astro:transitions/client'
 import { Pencil, Plus, Search, Trash2, Volume2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import CardFormDialog from '@/components/deck/CardFormDialog'
+import { DifficultyBadge } from '@/components/deck/DifficultyBadge'
 import { RecallMeter } from '@/components/deck/RecallMeter'
 import {
   AlertDialog,
@@ -14,6 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { SelectField } from '@/components/form/select-field'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -33,10 +34,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { notifyError } from '@/lib/errors'
 import { STATUS_META } from '@/lib/status'
 import { speak } from '@/lib/tts'
-import type { Card, CardStatus } from '@/lib/types'
+import { LEVELS, type Card, type CardStatus } from '@/lib/types'
 
 type Props = {
   deckId: string
@@ -46,10 +47,35 @@ type Props = {
 
 type Filter = 'all' | CardStatus
 
+// Sắp xếp theo độ khó do AI chấm (F17); từ chưa chấm luôn nằm cuối
+type Sort = 'added' | 'easy' | 'hard' | 'word'
+const SORTS = [
+  { value: 'added', label: 'Thứ tự thêm' },
+  { value: 'easy', label: 'Dễ → khó' },
+  { value: 'hard', label: 'Khó → dễ' },
+  { value: 'word', label: 'A → Z' },
+] as const
+
+const LEVEL_OPTIONS = LEVELS.map((l) => ({ value: l, label: `Trình độ ${l}` }))
+
+function compare(sort: Sort) {
+  return (a: Card, b: Card) => {
+    if (sort === 'word') return a.word.localeCompare(b.word)
+    if (sort === 'added') return 0
+    if (a.difficulty === null || b.difficulty === null) {
+      return Number(a.difficulty === null) - Number(b.difficulty === null)
+    }
+    return sort === 'easy' ? a.difficulty - b.difficulty : b.difficulty - a.difficulty
+  }
+}
+
 export default function CardTable({ deckId, language, initialCards }: Props) {
   const [cards, setCards] = useState(initialCards)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
+  // '' = mọi trình độ
+  const [level, setLevel] = useState('')
+  const [sort, setSort] = useState<Sort>('added')
   const [deleting, setDeleting] = useState<Card | null>(null)
   // Dialog thêm / sửa: `card = null` là thêm mới. `key` đổi mỗi lần mở để form khởi tạo lại.
   const [dialog, setDialog] = useState<{ open: boolean; card: Card | null; key: number }>({
@@ -73,18 +99,23 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
       setDeleting(null)
       void refreshPage()
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
     }
   }
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return cards.filter(
-      (c) =>
-        (filter === 'all' || c.status === filter) &&
-        (!q || c.word.toLowerCase().includes(q) || c.meaning.toLowerCase().includes(q)),
-    )
-  }, [cards, query, filter])
+    return cards
+      .filter(
+        (c) =>
+          (filter === 'all' || c.status === filter) &&
+          (!level || c.wordLevel === level) &&
+          (!q || c.word.toLowerCase().includes(q) || c.meaning.toLowerCase().includes(q)),
+      )
+      .sort(compare(sort))
+  }, [cards, query, filter, level, sort])
+
+  const scored = cards.some((c) => c.difficulty !== null)
 
   const counts = useMemo(() => {
     const result = { all: cards.length, new: 0, learning: 0, mastered: 0 }
@@ -126,6 +157,25 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
           </Button>
         </div>
       </div>
+      {scored && (
+        <div className="-mt-3 flex flex-wrap gap-2">
+          <SelectField
+            value={level}
+            onValueChange={setLevel}
+            options={LEVEL_OPTIONS}
+            emptyLabel="Mọi trình độ"
+            className="w-auto min-w-36"
+            aria-label="Lọc theo trình độ của từ"
+          />
+          <SelectField
+            value={sort}
+            onValueChange={(v) => setSort(v as Sort)}
+            options={SORTS}
+            className="w-auto min-w-36"
+            aria-label="Sắp xếp"
+          />
+        </div>
+      )}
 
       {/* Bảng từ */}
       {cards.length === 0 ? (
@@ -179,6 +229,11 @@ export default function CardTable({ deckId, language, initialCards }: Props) {
                           .join(' ')}
                       </p>
                     )}
+                    <DifficultyBadge
+                      difficulty={card.difficulty}
+                      wordLevel={card.wordLevel}
+                      className="mt-1"
+                    />
                   </TableCell>
                   <TableCell className="align-top whitespace-normal">{card.meaning}</TableCell>
                   <TableCell className="hidden align-top whitespace-normal text-muted-foreground italic md:table-cell">

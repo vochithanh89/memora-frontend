@@ -15,8 +15,17 @@ export type User = {
   googleLinked: boolean
   /** Chưa làm (cũng chưa bỏ qua) khảo sát ban đầu → middleware chuyển tới /onboarding */
   needsOnboarding: boolean
+  /** Gói Premium còn hạn (F16) */
+  isPremium: boolean
+  premiumUntil: string | null
+  /** Số giây dùng thử Premium còn lại (tối đa 600) */
+  trialSecondsLeft: number
   createdAt: string
 }
+
+/** Được dùng tính năng Premium: đã mua hoặc còn thời gian dùng thử */
+export const hasPremiumAccess = (user: Pick<User, 'isPremium' | 'trialSecondsLeft'>) =>
+  user.isPremium || user.trialSecondsLeft > 0
 
 /** Kết quả khảo sát ban đầu (`GET /v1/me/learning-profile`) */
 export type LearnerProfile = {
@@ -25,9 +34,14 @@ export type LearnerProfile = {
   goals: string[]
   interests: string[]
   dailyMinutes: number | null
+  /** Nhóm tuổi (F15) */
+  ageGroup: AgeGroup | null
   completedAt: string | null
   skippedAt: string | null
 }
+
+export const AGE_GROUPS = ['kids', 'teens', 'adults'] as const
+export type AgeGroup = (typeof AGE_GROUPS)[number]
 
 export type DeckProgress = {
   /** Chưa học lần nào */
@@ -71,6 +85,10 @@ export type Card = CardFields & {
   dueAt: string | null
   /** Khả năng nhớ ước tính lúc này (0–1, F9); null khi chưa học */
   recallProbability: number | null
+  /** Độ khó do AI chấm (1 dễ – 10 khó, F17); null khi chưa chấm xong */
+  difficulty: number | null
+  /** Trình độ CEFR của từ do AI ước tính (F17) */
+  wordLevel: Level | null
   createdAt: string
   updatedAt: string
 }
@@ -102,6 +120,8 @@ export type LibraryDeck = {
   topic: string
   /** Mã chủ đề quan tâm (xem `INTERESTS` trong lib/onboarding.ts) */
   interests: string[]
+  /** Nhóm tuổi phù hợp (F15) */
+  ageGroups: AgeGroup[]
   language: string
   cardCount: number
   /** Chỉ có ở danh sách: vài từ đầu tiên để xem nhanh */
@@ -169,4 +189,50 @@ export type ForgettingBucket = {
   reviews: number
   /** null khi nhóm chưa có lượt ôn nào */
   recallRate: number | null
+}
+
+/** Bài kiểm tra trình độ (F14, `GET /v1/placement-test`): không kèm đáp án */
+export type PlacementQuestion = {
+  id: string
+  word: string
+  ipa: string | null
+  level: Level
+  options: string[]
+}
+
+export type PlacementTest = { questions: PlacementQuestion[]; perLevel: number; passMark: number }
+
+export type PlacementResult = {
+  level: Level
+  correct: number
+  total: number
+  byLevel: { level: Level; correct: number; total: number }[]
+}
+
+export type PaymentStatus = 'pending' | 'paid' | 'failed'
+
+export type Payment = {
+  id: string
+  txnRef: string
+  amount: number
+  months: number
+  status: PaymentStatus
+  /** Mã phản hồi VNPay (`00` = thành công) */
+  responseCode: string | null
+  bankCode: string | null
+  createdAt: string
+  paidAt: string | null
+}
+
+/** Gói hiện tại và giá (`GET /v1/billing/plan`, F16) */
+export type Plan = {
+  isPremium: boolean
+  premiumUntil: string | null
+  trialSecondsLeft: number
+  price: number
+  currency: 'VND'
+  days: number
+  trialSeconds: number
+  freeDeckLimit: number
+  payments: Payment[]
 }

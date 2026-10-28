@@ -1,0 +1,103 @@
+---
+import { CircleAlert, CircleCheck, Crown } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { formatDate, formatVnd } from '@/lib/plan'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { Payment, User } from '@/lib/types'
+
+// VNPay chuyển người dùng về đây sau khi thanh toán (F16). Query là dữ liệu VNPay đã ký: API
+// kiểm tra chữ ký, xác nhận đơn (nếu IPN chưa tới) rồi trả trạng thái đơn.
+type ReturnResult = {
+  payment: Payment
+  access: Pick<User, 'isPremium' | 'premiumUntil' | 'trialSecondsLeft'>
+}
+
+const user = Astro.locals.user!
+let result: ReturnResult | null = null
+try {
+  result = await serverApi<ReturnResult>(Astro, `/v1/billing/vnpay/return${Astro.url.search}`)
+  // Middleware đọc user trước khi đơn được xác nhận: cập nhật để layout hiện đúng gói mới
+  Astro.locals.user = { ...user, ...result.access }
+} catch (err) {
+  if (!(err instanceof NotFoundError)) throw err
+}
+
+// Mã phản hồi thường gặp của VNPay (vnp_ResponseCode)
+const RESPONSE_MESSAGES: Record<string, string> = {
+  '07': 'Giao dịch bị nghi ngờ gian lận.',
+  '09': 'Thẻ / tài khoản chưa đăng ký Internet Banking.',
+  '10': 'Xác thực thông tin thẻ sai quá 3 lần.',
+  '11': 'Đã hết thời gian chờ thanh toán.',
+  '12': 'Thẻ / tài khoản đang bị khóa.',
+  '13': 'Mã OTP không đúng.',
+  '24': 'Bạn đã hủy giao dịch.',
+  '51': 'Tài khoản không đủ số dư.',
+  '65': 'Tài khoản đã vượt hạn mức giao dịch trong ngày.',
+  '75': 'Ngân hàng thanh toán đang bảo trì.',
+  '79': 'Nhập sai mật khẩu thanh toán quá số lần quy định.',
+}
+
+const paid = result?.payment.status === 'paid'
+const reason = result?.payment.responseCode
+  ? (RESPONSE_MESSAGES[result.payment.responseCode] ?? 'Giao dịch không thành công.')
+  : 'Giao dịch không thành công.'
+---
+
+<AppLayout title="Kết quả thanh toán" hideTitle>
+  <section class="bg-card mx-auto mt-4 grid max-w-md justify-items-center gap-4 rounded-2xl border p-6 text-center sm:mt-10 sm:p-10">
+    {!result ? (
+      <>
+        <span class="bg-destructive/10 text-destructive grid size-14 place-items-center rounded-2xl">
+          <CircleAlert className="size-7" />
+        </span>
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight">Không tìm thấy giao dịch</h1>
+          <p class="text-muted-foreground mt-2">
+            Liên kết không hợp lệ hoặc giao dịch không thuộc tài khoản này.
+          </p>
+        </div>
+        <a href="/pricing" class={buttonVariants()}>
+          Về trang Premium
+        </a>
+      </>
+    ) : paid ? (
+      <>
+        <span class="bg-highlight/20 text-warning grid size-14 place-items-center rounded-2xl">
+          <Crown className="size-7" />
+        </span>
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight">Đã kích hoạt Memora Premium</h1>
+          <p class="text-muted-foreground mt-2">
+            Thanh toán {formatVnd(result.payment.amount)} thành công. Premium có hiệu lực đến hết
+            ngày{' '}
+            <strong class="text-foreground">
+              {formatDate(result.access.premiumUntil!, user.timezone)}
+            </strong>
+            .
+          </p>
+        </div>
+        <p class="text-muted-foreground flex items-center gap-1.5 font-mono text-xs">
+          <CircleCheck className="text-success size-3.5" />
+          {result.payment.txnRef}
+        </p>
+        <a href="/dashboard" class={buttonVariants()}>
+          Bắt đầu học
+        </a>
+      </>
+    ) : (
+      <>
+        <span class="bg-warning/15 text-warning grid size-14 place-items-center rounded-2xl">
+          <CircleAlert className="size-7" />
+        </span>
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight">Thanh toán chưa thành công</h1>
+          <p class="text-muted-foreground mt-2">{reason} Bạn chưa bị trừ tiền cho đơn này.</p>
+        </div>
+        <a href="/pricing" class={buttonVariants()}>
+          Thử lại
+        </a>
+      </>
+    )}
+  </section>
+</AppLayout>

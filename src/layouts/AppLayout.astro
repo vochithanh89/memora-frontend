@@ -1,6 +1,16 @@
 ---
-import { ArrowLeft, BookOpen, LayoutDashboard, Library, Repeat, UserRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  Crown,
+  LayoutDashboard,
+  Library,
+  Repeat,
+  UserRound,
+} from 'lucide-react'
 import LogoutButton from '@/islands/LogoutButton'
+import TrialBanner from '@/islands/TrialBanner'
+import { planState } from '@/lib/plan'
 import BaseLayout from './BaseLayout.astro'
 
 interface Props {
@@ -29,6 +39,9 @@ const nav = [
   { href: '/review', label: 'Ôn tập hôm nay', short: 'Ôn tập', icon: Repeat, badge: dueCount },
   { href: '/profile', label: 'Hồ sơ', short: 'Hồ sơ', icon: UserRound, badge: 0 },
 ]
+// Gói Premium (F16): đang dùng thử thì hiện banner đếm ngược; chưa có Premium thì có link nâng cấp
+const plan = planState(user)
+
 const badgeText = (n: number) => (n > 99 ? '99+' : String(n))
 const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
 ---
@@ -45,6 +58,14 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
         <img src="/logo.png" alt="" class="size-7" />
         Memora
       </a>
+      {plan !== 'premium' && (
+        <a
+          href="/pricing"
+          class="bg-highlight/20 text-warning ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
+        >
+          <Crown className="size-3.5" /> Premium
+        </a>
+      )}
     </header>
 
     <!-- Desktop: sidebar đứng yên khi chuyển trang, chỉ phần nội dung có hiệu ứng -->
@@ -77,6 +98,19 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
           </a>
         ))}
       </nav>
+      {plan !== 'premium' && (
+        <a
+          href="/pricing"
+          aria-current={isActive('/pricing') ? 'page' : undefined}
+          class="bg-highlight/15 hover:bg-highlight/25 mx-2 mb-3 flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm"
+        >
+          <Crown className="text-warning size-4 shrink-0" />
+          <span class="grid">
+            <span class="font-semibold">Nâng cấp Premium</span>
+            <span class="text-muted-foreground text-xs">AI, trắc nghiệm, thư viện…</span>
+          </span>
+        </a>
+      )}
       <div class="border-sidebar-border border-t p-3">
         <div class="mb-2 px-1">
           <p class="truncate text-sm font-medium">{user.name}</p>
@@ -115,6 +149,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
     </nav>
 
     <main class="min-w-0 flex-1 p-4 pb-24 md:p-8">
+      {plan === 'trial' && <TrialBanner client:load initialSeconds={user.trialSecondsLeft} />}
       {back && (
         <a
           href={back.href}

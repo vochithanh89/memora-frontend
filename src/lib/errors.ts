@@ -1,3 +1,5 @@
+import { navigate } from 'astro:transitions/client'
+import { toast } from 'sonner'
 import { ApiError } from './api'
 
 // API trả message tiếng Anh; giao diện hiển thị theo `code`.
@@ -21,6 +23,9 @@ const MESSAGES: Record<string, string> = {
   ai_unavailable: 'Tính năng AI hiện chưa được bật.',
   ai_quota_exceeded: 'Bạn đã dùng hết lượt AI hôm nay. Quay lại vào ngày mai nhé.',
   ai_failed: 'AI chưa trả lời được lúc này. Vui lòng thử lại sau ít phút.',
+  premium_required: 'Tính năng này dành cho Memora Premium. Nâng cấp để tiếp tục sử dụng.',
+  free_deck_limit: 'Gói miễn phí chỉ tạo được tối đa 3 bộ từ. Nâng cấp Premium để tạo thêm.',
+  payment_unavailable: 'Thanh toán trực tuyến hiện chưa được bật.',
   // Mã lỗi API gắn vào /login?error=… sau khi đăng nhập Google thất bại
   google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
   google_unavailable: 'Đăng nhập bằng Google hiện chưa được bật.',
@@ -33,4 +38,20 @@ export const messageForCode = (code: string) => MESSAGES[code] ?? FALLBACK
 
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? messageForCode(error.code) : FALLBACK
+}
+
+/** Lỗi do chưa có Premium (F16): 402 từ API */
+export const PREMIUM_ERROR_CODES = new Set(['premium_required', 'free_deck_limit'])
+
+export const isPremiumError = (error: unknown) =>
+  error instanceof ApiError && PREMIUM_ERROR_CODES.has(error.code)
+
+/** Toast lỗi của API. Lỗi cần Premium có thêm nút mở trang nâng cấp. */
+export function notifyError(error: unknown) {
+  toast.error(
+    errorMessage(error),
+    isPremiumError(error)
+      ? { action: { label: 'Xem gói Premium', onClick: () => void navigate('/pricing') } }
+      : undefined,
+  )
 }

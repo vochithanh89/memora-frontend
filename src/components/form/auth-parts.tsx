@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { notifyError } from '@/lib/errors'
 
 /**
  * Link điều hướng thật tới `/api/v1/auth/google/start` (API redirect sang Google).
@@ -146,7 +146,7 @@ export function ResendVerificationButton({
       toast.success('Đã gửi lại email xác thực', { description: `Kiểm tra hộp thư ${email}.` })
       setSecondsLeft(COOLDOWN_SECONDS)
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
     } finally {
       setPending(false)
     }

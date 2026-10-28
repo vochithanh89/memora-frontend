@@ -1,13 +1,16 @@
-import type { Level } from './types'
+import type { AgeGroup, Level } from './types'
 
 // Khảo sát ban đầu. Mã phải khớp với API (memora-api/src/lib/schemas.ts): LEARNING_GOALS,
 // INTERESTS, DAILY_MINUTES. Ở đây chỉ thêm nhãn tiếng Việt.
 
 export const ONBOARDING_PATH = '/onboarding'
+/** Bài kiểm tra trình độ: làm được cả khi chưa xong khảo sát */
+export const PLACEMENT_PATH = '/placement-test'
 
 /**
  * User chưa làm (cũng chưa bỏ qua) khảo sát thì mọi trang cần đăng nhập đều chuyển tới
- * /onboarding. Trang public (landing, xác thực email…) và chính trang khảo sát thì không.
+ * /onboarding. Trang public (landing, xác thực email…), chính trang khảo sát và bài kiểm tra
+ * trình độ thì không.
  */
 export function onboardingRedirect(
   path: string,
@@ -15,7 +18,8 @@ export function onboardingRedirect(
   needsOnboarding: boolean,
   publicPaths: ReadonlySet<string>,
 ): string | null {
-  if (!needsOnboarding || path === ONBOARDING_PATH || publicPaths.has(path)) return null
+  if (!needsOnboarding || publicPaths.has(path)) return null
+  if (path === ONBOARDING_PATH || path === PLACEMENT_PATH) return null
   return `${ONBOARDING_PATH}?next=${encodeURIComponent(`${path}${search}`)}`
 }
 
@@ -54,6 +58,13 @@ export const INTERESTS = {
   idioms: 'Thành ngữ & cụm từ',
 } as const
 export type Interest = keyof typeof INTERESTS
+
+/** Nhóm tuổi (F15): khớp AGE_GROUPS của API. Dùng để gợi ý và lọc thư viện bộ từ. */
+export const AGE_GROUP_LABELS: Record<AgeGroup, { label: string; hint: string }> = {
+  kids: { label: 'Trẻ em', hint: '6–11 tuổi' },
+  teens: { label: 'Thiếu niên', hint: '12–17 tuổi' },
+  adults: { label: 'Người lớn', hint: 'Từ 18 tuổi' },
+}
 
 /** Số phút mỗi ngày; API đổi thành số từ mới mỗi ngày (cùng con số). */
 export const DAILY_MINUTES = [

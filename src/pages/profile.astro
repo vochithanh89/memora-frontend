@@ -3,7 +3,9 @@ import {
   AudioLines,
   BookOpen,
   CalendarDays,
+  Crown,
   Flame,
+  Gauge,
   KeyRound,
   Mail,
   Target,
@@ -18,7 +20,8 @@ import ProfileForm from '@/islands/ProfileForm'
 import VoiceSettings from '@/islands/VoiceSettings'
 import AppLayout from '@/layouts/AppLayout.astro'
 import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
-import { INTERESTS, LEARNING_GOALS } from '@/lib/onboarding'
+import { AGE_GROUP_LABELS, INTERESTS, LEARNING_GOALS } from '@/lib/onboarding'
+import { formatCountdown, formatDate, planState, PREMIUM_PRICE_LABEL } from '@/lib/plan'
 import { serverApi } from '@/lib/server-fetch'
 import type { LearnerProfile, Overview } from '@/lib/types'
 
@@ -29,6 +32,7 @@ const [{ profile }, stats] = await Promise.all([
 ])
 const survey = profile?.completedAt ? profile : null
 const label = (map: Record<string, string>, code: string) => map[code] ?? code
+const plan = planState(user)
 
 const initials = user.name
   .split(/\s+/)
@@ -81,6 +85,12 @@ const quickStats = [
             ) : (
               <Badge variant="outline">Chưa chọn trình độ</Badge>
             )}
+            <a
+              href="/placement-test?next=/profile"
+              class="text-primary flex items-center gap-1 font-medium hover:underline"
+            >
+              <Gauge className="size-3.5" /> Kiểm tra trình độ
+            </a>
             <span class="text-muted-foreground flex items-center gap-1">
               <CalendarDays className="size-3.5" /> Tham gia {joined}
             </span>
@@ -132,8 +142,36 @@ const quickStats = [
         </Card>
       </div>
 
-      <!-- Cột phụ: mục tiêu & tài khoản -->
+      <!-- Cột phụ: gói, mục tiêu & tài khoản -->
       <div class="grid gap-6">
+        <Card className={plan === 'premium' ? 'ring-highlight/60' : undefined}>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Crown className="text-warning size-4.5" /> Gói của bạn
+            </CardTitle>
+            <CardDescription>
+              {plan === 'premium' &&
+                `Premium đến hết ngày ${formatDate(user.premiumUntil!, user.timezone)}.`}
+              {plan === 'trial' &&
+                `Đang dùng thử Premium, còn ${formatCountdown(user.trialSecondsLeft)} sử dụng.`}
+              {plan === 'free' && 'Miễn phí: học và ôn flashcard, tối đa 3 bộ từ.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <a
+              href="/pricing"
+              class={buttonVariants({
+                variant: plan === 'premium' ? 'outline' : 'default',
+                className: 'w-full',
+              })}
+            >
+              {plan === 'premium'
+                ? 'Gia hạn / lịch sử thanh toán'
+                : `Nâng cấp · ${PREMIUM_PRICE_LABEL}`}
+            </a>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -144,6 +182,15 @@ const quickStats = [
           <CardContent className="grid gap-4 text-sm">
             {survey ? (
               <dl class="grid gap-3">
+                {survey.ageGroup && (
+                  <div>
+                    <dt class="text-muted-foreground text-xs">Nhóm tuổi</dt>
+                    <dd>
+                      {AGE_GROUP_LABELS[survey.ageGroup].label} (
+                      {AGE_GROUP_LABELS[survey.ageGroup].hint})
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt class="text-muted-foreground text-xs">Mục đích</dt>
                   <dd>{survey.goals.map((g) => label(LEARNING_GOALS, g)).join(', ')}</dd>

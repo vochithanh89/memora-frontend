@@ -15,6 +15,7 @@ describe('onboardingRedirect', () => {
     expect(onboardingRedirect('/', '', true, PUBLIC)).toBeNull()
     expect(onboardingRedirect('/verify-email', '?token=x', true, PUBLIC)).toBeNull()
     expect(onboardingRedirect('/onboarding', '', true, PUBLIC)).toBeNull()
+    expect(onboardingRedirect('/placement-test', '', true, PUBLIC)).toBeNull()
   })
 
   it('does nothing once the survey is done or skipped', () => {

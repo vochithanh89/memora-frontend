@@ -1,31 +1,40 @@
 ---
 import { ChevronDown } from 'lucide-react'
+import { FREE_DECK_LIMIT, TRIAL_MINUTES } from '@/lib/plan'
 
 const faqs = [
   {
     q: 'Memora có miễn phí không?',
-    a: 'Có. Bạn có thể tạo bộ thẻ, học và ôn tập không giới hạn. Tính năng AI có hạn mức lượt dùng mỗi ngày để giữ chi phí ở mức hợp lý.',
+    a: `Có. Bạn học và ôn flashcard không giới hạn, tự tạo tối đa ${FREE_DECK_LIMIT} bộ từ. Tài khoản mới được dùng thử Premium trong ${TRIAL_MINUTES} phút sử dụng. Premium (99.000đ / 30 ngày) mở thêm AI soạn thẻ, trắc nghiệm, thư viện bộ từ có sẵn, biểu đồ tiến độ và không giới hạn số bộ từ.`,
+  },
+  {
+    q: 'Thanh toán Premium như thế nào?',
+    a: 'Thanh toán một lần qua cổng VNPay. Mỗi lần thanh toán được 30 ngày Premium; còn hạn mà gia hạn thì cộng nối tiếp. Không tự động trừ tiền khi hết hạn: bạn quay về gói miễn phí và vẫn giữ nguyên các bộ từ, tiến độ học.',
+  },
+  {
+    q: 'Tôi không biết trình độ của mình thì sao?',
+    a: 'Khi đăng ký, Memora hỏi vài câu ngắn. Nếu không chắc trình độ, bạn làm bài kiểm tra từ vựng 3–5 phút: chọn nghĩa đúng của các từ khó dần từ A1 đến C2, Memora xác định trình độ và gợi ý bộ từ phù hợp. Bạn làm lại được bất cứ lúc nào trong trang Hồ sơ.',
   },
   {
     q: 'Memora khác gì Anki hay Quizlet?',
-    a: 'Anki dùng một công thức cố định (SM-2) cho mọi người; Quizlet tập trung vào học nhanh trước kỳ thi. Memora vừa dùng AI để tạo thẻ nhanh, vừa học từ lịch sử ôn của chính bạn để điều chỉnh lịch ôn cho từng từ.',
+    a: 'Memora cũng dùng thuật toán SM-2 như Anki, nhưng mỗi từ có độ khó do AI đánh giá, nên từ khó được ôn dày hơn ngay từ đầu thay vì phải đợi bạn quên vài lần. Ngoài ra có AI soạn thẻ, thư viện bộ từ theo trình độ CEFR và lứa tuổi, giao diện và nghĩa tiếng Việt.',
   },
   {
     q: 'AI tạo nội dung có chính xác không?',
-    a: 'AI thường cho kết quả tốt với từ vựng phổ biến, nhưng không phải lúc nào cũng đúng. Vì vậy mọi nội dung AI điền đều hiện ra để bạn xem và sửa trước khi lưu.',
+    a: 'AI thường cho kết quả tốt với từ vựng phổ biến, nhưng không phải lúc nào cũng đúng. Vì vậy mọi nội dung AI điền đều hiện ra để bạn xem và sửa trước khi lưu. Mỗi ngày có 50 lượt dùng AI.',
   },
   {
     q: 'Tôi đã có danh sách từ sẵn thì sao?',
-    a: 'Bạn có thể import file CSV (từ, nghĩa, phiên âm, loại từ, ví dụ). Memora báo lại những dòng bị lỗi hoặc từ bị trùng trong bộ.',
+    a: 'Bạn có thể nhập file CSV (từ, nghĩa, phiên âm, loại từ, ví dụ). Memora cho xem trước và báo lại những dòng bị lỗi hoặc từ bị trùng trong bộ.',
   },
   {
     q: 'Mỗi ngày nên học bao lâu?',
-    a: 'Khoảng 10–15 phút là đủ. Bạn tự chọn số thẻ mới mỗi ngày trong trang Hồ sơ; phần ôn tập Memora sẽ lo.',
+    a: 'Khoảng 10–15 phút là đủ. Bạn chọn số từ mới mỗi ngày khi đăng ký và đổi được trong trang Hồ sơ; các từ đến hạn ôn thì Memora tự nhắc.',
   },
 ]
 ---
 
-<section id="hoi-dap" class="bg-muted/40 scroll-mt-16 border-y py-20 md:py-28">
+<section id="hoi-dap" class="scroll-mt-16 py-20 md:py-28">
   <div class="mx-auto max-w-3xl px-4 sm:px-6">
     <div class="text-center">
       <p class="text-primary text-sm font-semibold tracking-wide uppercase">Hỏi đáp</p>

@@ -1,6 +1,8 @@
 ---
+import PremiumGate from '@/components/PremiumGate.astro'
 import TextToDeck from '@/islands/TextToDeck'
 import AppLayout from '@/layouts/AppLayout.astro'
+import { hasPremiumAccess } from '@/lib/types'
 
 const user = Astro.locals.user!
 ---
@@ -10,5 +12,13 @@ const user = Astro.locals.user!
   description="Dán một đoạn văn bản tiếng Anh, AI chọn các từ đáng học và soạn sẵn nghĩa, phiên âm, ví dụ."
   back={{ href: '/decks', label: 'Bộ từ vựng' }}
 >
-  <TextToDeck client:load defaultLevel={user.level ?? 'B1'} />
+  {hasPremiumAccess(user) ? (
+    <TextToDeck client:load defaultLevel={user.level ?? 'B1'} />
+  ) : (
+    <PremiumGate
+      feature="Tạo bộ từ bằng AI"
+      description="AI chọn từ đáng học trong đoạn văn của bạn và soạn sẵn nghĩa, phiên âm, ví dụ."
+      back={{ href: '/decks', label: 'Về bộ từ vựng' }}
+    />
+  )}
 </AppLayout>

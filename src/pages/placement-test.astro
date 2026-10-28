@@ -1,0 +1,17 @@
+---
+import PlacementTest from '@/islands/PlacementTest'
+import AppLayout from '@/layouts/AppLayout.astro'
+import { safeNextPath } from '@/lib/validation'
+
+// Bài kiểm tra trình độ (F14), mở từ trang Hồ sơ. Lần đầu (khảo sát ban đầu) thì bài kiểm tra
+// được nhúng ngay trong /onboarding.
+const next = safeNextPath(Astro.url.searchParams.get('next') ?? '/profile')
+---
+
+<AppLayout
+  title="Kiểm tra trình độ"
+  description="Xác định trình độ từ vựng của bạn theo khung CEFR (A1–C2)."
+  back={{ href: next, label: 'Quay lại' }}
+>
+  <PlacementTest client:load next={next} />
+</AppLayout>

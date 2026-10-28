@@ -1,6 +1,5 @@
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { notifyError } from '@/lib/errors'
 
 export default function DeleteDeckButton({
   deckId,
@@ -36,7 +35,7 @@ export default function DeleteDeckButton({
       await api(`/v1/decks/${deckId}`, { method: 'DELETE' })
       window.location.replace('/decks')
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
       setPending(false)
     }
   }

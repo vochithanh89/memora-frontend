@@ -9,10 +9,11 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
+import PremiumGate from '@/components/PremiumGate.astro'
 import QuizSession from '@/islands/QuizSession'
 import AppLayout from '@/layouts/AppLayout.astro'
 import { NotFoundError, serverApi } from '@/lib/server-fetch'
-import type { Deck } from '@/lib/types'
+import { hasPremiumAccess, type Deck } from '@/lib/types'
 
 const { id } = Astro.params
 let deck: Deck
@@ -26,7 +27,13 @@ const back = { href: `/decks/${deck.id}`, label: deck.title }
 ---
 
 <AppLayout title={`Kiểm tra: ${deck.title}`} description="Trắc nghiệm 4 đáp án" back={back}>
-  {deck.cardCount >= 2 ? (
+  {!hasPremiumAccess(Astro.locals.user!) ? (
+    <PremiumGate
+      feature="Trắc nghiệm"
+      description="Kiểm tra lại từ vựng bằng câu hỏi 4 đáp án; kết quả được đưa vào lịch ôn."
+      back={{ href: `/decks/${deck.id}/study`, label: 'Học bằng flashcard' }}
+    />
+  ) : deck.cardCount >= 2 ? (
     <QuizSession client:load deckId={deck.id} language={deck.language} cardCount={deck.cardCount} />
   ) : (
     <Empty className="border border-dashed py-16">

@@ -4,10 +4,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Baby,
   BookOpen,
   Briefcase,
   Clapperboard,
   FlaskConical,
+  Gauge,
   Globe,
   GraduationCap,
   HeartPulse,
@@ -19,7 +21,9 @@ import {
   Music,
   Plane,
   Quote,
+  School,
   TrendingUp,
+  UserRound,
   Users,
   UtensilsCrossed,
   type LucideIcon,
@@ -29,10 +33,12 @@ import { FormAlert, SubmitButton } from '@/components/form/form-parts'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import AddLibraryDeckButton from '@/islands/AddLibraryDeckButton'
+import PlacementTest from '@/islands/PlacementTest'
 import { api } from '@/lib/api'
 import { errorMessage } from '@/lib/errors'
 import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
 import {
+  AGE_GROUP_LABELS,
   DAILY_MINUTES,
   INTERESTS,
   LEARNING_GOALS,
@@ -41,7 +47,16 @@ import {
   type Interest,
   type LearningGoal,
 } from '@/lib/onboarding'
-import { LEVELS, type LearnerProfile, type Level, type LibraryDeck } from '@/lib/types'
+import {
+  AGE_GROUPS,
+  LEVELS,
+  type AgeGroup,
+  type LearnerProfile,
+  type Level,
+  type LibraryDeck,
+} from '@/lib/types'
+
+const AGE_ICONS: Record<AgeGroup, LucideIcon> = { kids: Baby, teens: School, adults: UserRound }
 
 const GOAL_ICONS: Record<LearningGoal, LucideIcon> = {
   communication: MessagesSquare,
@@ -69,8 +84,12 @@ const INTEREST_ICONS: Record<Interest, LucideIcon> = {
 
 const STEPS = [
   {
+    title: 'Bạn thuộc nhóm tuổi nào?',
+    description: 'Memora gợi ý bộ từ có chủ đề và cách dùng từ phù hợp với lứa tuổi.',
+  },
+  {
     title: 'Trình độ tiếng Anh hiện tại của bạn?',
-    description: 'Chưa chắc thì chọn mức thấp hơn. Bạn có thể đổi lại trong Hồ sơ.',
+    description: 'Chưa chắc thì làm bài kiểm tra ngắn bên dưới. Bạn có thể đổi lại trong Hồ sơ.',
   },
   {
     title: 'Bạn học tiếng Anh để làm gì?',
@@ -106,6 +125,9 @@ export default function OnboardingSurvey({
   canSkip,
 }: Props) {
   const [step, setStep] = useState(0)
+  const [ageGroup, setAgeGroup] = useState<AgeGroup | null>(initial?.ageGroup ?? null)
+  // Đang làm bài kiểm tra trình độ (F14) thay cho việc tự chọn
+  const [testing, setTesting] = useState(false)
   const [level, setLevel] = useState<Level | null>(initial?.level ?? currentLevel)
   const [targetLevel, setTargetLevel] = useState<Level | null>(initial?.targetLevel ?? null)
   const [goals, setGoals] = useState<string[]>(initial?.goals ?? [])
@@ -124,6 +146,7 @@ export default function OnboardingSurvey({
       : level && nextLevel(level)
 
   const valid = [
+    ageGroup !== null,
     level !== null,
     goals.length > 0 && target !== null,
     interests.length > 0,
@@ -159,7 +182,7 @@ export default function OnboardingSurvey({
     try {
       await api('/v1/me/learning-profile', {
         method: 'PUT',
-        body: { level, targetLevel: target, goals, interests, dailyMinutes },
+        body: { level, targetLevel: target, goals, interests, dailyMinutes, ageGroup },
       })
       // Gợi ý lỗi thì vẫn hoàn tất, chỉ không hiện danh sách
       const recs = await api<{ items: LibraryDeck[] }>('/v1/library/recommended?limit=3').catch(
@@ -198,6 +221,19 @@ export default function OnboardingSurvey({
     )
   }
 
+  if (testing) {
+    return (
+      <PlacementTest
+        onCancel={() => setTesting(false)}
+        onDone={(result) => {
+          setLevel(result)
+          setTesting(false)
+          setStep(2)
+        }}
+      />
+    )
+  }
+
   const { title, description } = STEPS[step]!
 
   return (
@@ -227,7 +263,47 @@ export default function OnboardingSurvey({
 
       {step === 0 && (
         <fieldset className="grid gap-2">
+          <legend className="sr-only">Nhóm tuổi</legend>
+          {AGE_GROUPS.map((group) => {
+            const Icon = AGE_ICONS[group]
+            return (
+              <Choice
+                key={group}
+                type="radio"
+                name="ageGroup"
+                checked={ageGroup === group}
+                onChange={() => setAgeGroup(group)}
+              >
+                <Icon className="size-5 shrink-0 text-primary" />
+                <span className="grid">
+                  <span className="font-medium">{AGE_GROUP_LABELS[group].label}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {AGE_GROUP_LABELS[group].hint}
+                  </span>
+                </span>
+              </Choice>
+            )
+          })}
+        </fieldset>
+      )}
+
+      {step === 1 && (
+        <fieldset className="grid gap-2">
           <legend className="sr-only">Trình độ hiện tại</legend>
+          <button
+            type="button"
+            onClick={() => setTesting(true)}
+            className="flex items-center gap-3 rounded-xl border border-dashed border-primary/50 bg-primary/5 px-4 py-3 text-left transition-colors outline-none hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Gauge className="size-5 shrink-0 text-primary" />
+            <span className="grid flex-1">
+              <span className="font-medium">Không chắc? Làm bài kiểm tra trình độ</span>
+              <span className="text-sm text-muted-foreground">
+                3–5 phút, Memora tự xác định trình độ cho bạn
+              </span>
+            </span>
+            <ArrowRight className="size-4 shrink-0 text-primary" />
+          </button>
           {LEVELS.map((l) => (
             <Choice
               key={l}
@@ -253,7 +329,7 @@ export default function OnboardingSurvey({
         </fieldset>
       )}
 
-      {step === 1 && (
+      {step === 2 && (
         <>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="sr-only">Mục đích học</legend>
@@ -296,7 +372,7 @@ export default function OnboardingSurvey({
         </>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">Chủ đề quan tâm</legend>
           {(Object.keys(INTERESTS) as Interest[]).map((interest) => {
@@ -318,7 +394,7 @@ export default function OnboardingSurvey({
         </fieldset>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <fieldset className="grid gap-2 sm:grid-cols-2">
           <legend className="sr-only">Thời gian học mỗi ngày</legend>
           {DAILY_MINUTES.map(({ minutes, label, hint }) => (

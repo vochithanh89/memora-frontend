@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
-import { errorMessage } from '@/lib/errors'
+import { notifyError } from '@/lib/errors'
 import type { Deck } from '@/lib/types'
 
 type Props = Omit<ComponentProps<typeof Button>, 'onClick'> & {
@@ -27,7 +27,7 @@ export default function AddLibraryDeckButton({ libraryDeckId, title, children, .
       toast.success(`Đã thêm “${title}”`, { description: `${deck.cardCount} từ sẵn sàng để học.` })
       await navigate(`/decks/${deck.id}`)
     } catch (err) {
-      toast.error(errorMessage(err))
+      notifyError(err)
       setPending(false)
     }
   }

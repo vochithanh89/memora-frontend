@@ -1,0 +1,44 @@
+---
+import { Crown } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { PREMIUM_PRICE_LABEL } from '@/lib/plan'
+
+// Thay cho nội dung của tính năng Premium (F16) khi người dùng đã hết dùng thử và chưa mua.
+interface Props {
+  /** Tên tính năng, vd "Trắc nghiệm" */
+  feature: string
+  description: string
+  /** Link phụ (vd quay lại bộ từ) */
+  back?: { href: string; label: string }
+  class?: string
+}
+
+const { feature, description, back, class: className } = Astro.props
+---
+
+<section
+  class:list={[
+    'bg-card mx-auto grid max-w-xl justify-items-center gap-4 rounded-2xl border p-6 text-center sm:p-10',
+    className,
+  ]}
+  aria-label="Tính năng Premium"
+>
+  <span class="bg-highlight/20 text-warning grid size-14 place-items-center rounded-2xl">
+    <Crown className="size-7" />
+  </span>
+  <div>
+    <p class="text-warning text-xs font-semibold tracking-wide uppercase">Memora Premium</p>
+    <h2 class="mt-1 text-xl font-semibold tracking-tight">{feature} là tính năng Premium</h2>
+    <p class="text-muted-foreground mt-2 text-balance">{description}</p>
+  </div>
+  <div class="flex flex-wrap justify-center gap-2">
+    <a href="/pricing" class={buttonVariants()}>
+      <Crown /> Nâng cấp · {PREMIUM_PRICE_LABEL}
+    </a>
+    {back && (
+      <a href={back.href} class={buttonVariants({ variant: 'outline' })}>
+        {back.label}
+      </a>
+    )}
+  </div>
+</section>

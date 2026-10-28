@@ -1,6 +1,6 @@
 # Memora Frontend — Lộ trình chức năng
 
-Các chức năng F0–F13 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Các chức năng F0–F17 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
 **Trạng thái:** tiêu đề có ✅ là chức năng đã làm xong (code, test, tài liệu). Chưa có ✅ là chưa làm hoặc đang làm dở.
@@ -14,6 +14,7 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 - **F5 lên production ngày 18/10** để người dùng thử bắt đầu học thật, lấy dữ liệu cho mô hình HLR phía API.
 - **Tiến độ cơ bản nằm trong F5** vì "theo dõi tiến độ" là yêu cầu bắt buộc của đề tài; F9 chỉ còn phần biểu đồ nâng cao.
 - **Khi trễ lịch:** ưu tiên phần bắt buộc (F1–F5), sau đó mới tới phần mở rộng (F11, F9). F6 (AI) là phần cắt đầu tiên.
+- **Chốt dùng SM-2 (28/10):** F7–F8 (HLR) không làm. Bổ sung F14 kiểm tra trình độ, F15 phân loại theo lứa tuổi / cấp độ, F16 gói Premium + dùng thử + VNPay, F17 độ khó của từ do AI chấm.
 
 ---
 
@@ -110,9 +111,9 @@ Sau đó **deploy production**.
 - **Trạng thái:** nút hiện đang tải (AI mất vài giây), lỗi hiển thị theo mã (`ai_unavailable`, `ai_quota_exceeded`, `ai_failed`), số lượt còn lại lấy từ `GET /v1/ai/quota`.
 - **Test:** E2E `e2e/ai.spec.ts` gọi Gemini thật (cần `LLM_API_KEY` trong `memora-api/.dev.vars`); văn bản cố định nên các lần sau trúng cache.
 
-## F7 — Adaptive SRS
+## F7 — Adaptive SRS — không làm (chốt SM-2)
 
-- Không có việc frontend riêng. Tuần này frontend làm F11 (trắc nghiệm).
+- Không làm: lịch ôn dùng SM-2, độ khó của từ (F17) thay cho phần thích ứng. Không có việc frontend riêng.
 
 ## F9 — Dashboard nâng cao ✅
 
@@ -157,16 +158,81 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
 ## F13 — Khảo sát ban đầu (onboarding) ✅
 
 - **Chuyển hướng:** `user.needsOnboarding` thì middleware đưa mọi trang cần đăng nhập về `/onboarding?next=…` (`onboardingRedirect()` trong `src/lib/onboarding.ts`). Trang public không bị ảnh hưởng.
-- **`/onboarding` + island `OnboardingSurvey`:** 4 bước có thanh tiến độ, lựa chọn dạng thẻ (input radio / checkbox thật, dùng bàn phím được):
-  1. Trình độ hiện tại, kèm mô tả "làm được gì" của từng bậc.
-  2. Mục đích học (chọn nhiều) và trình độ muốn đạt (không thấp hơn trình độ hiện tại).
-  3. Chủ đề quan tâm (chọn nhiều).
-  4. Số phút mỗi ngày → số từ mới mỗi ngày.
+- **`/onboarding` + island `OnboardingSurvey`:** 5 bước có thanh tiến độ, lựa chọn dạng thẻ (input radio / checkbox thật, dùng bàn phím được):
+  1. Nhóm tuổi: trẻ em / thiếu niên / người lớn (F15).
+  2. Trình độ hiện tại, kèm mô tả "làm được gì" của từng bậc, và nút "Không chắc? Làm bài kiểm tra trình độ" (F14).
+  3. Mục đích học (chọn nhiều) và trình độ muốn đạt (không thấp hơn trình độ hiện tại).
+  4. Chủ đề quan tâm (chọn nhiều).
+  5. Số phút mỗi ngày → số từ mới mỗi ngày.
 - **Kết thúc:** hiện 3 bộ từ gợi ý (`GET /v1/library/recommended`) với nút "Thêm & học", rồi về `next`.
 - **Bỏ qua:** chỉ có ở lần đầu. Làm lại từ trang Hồ sơ (thẻ "Mục tiêu học tập") thì câu trả lời cũ được điền sẵn và có nút "Hủy".
 - **Dashboard:** mục "Gợi ý cho bạn" dùng `/v1/library/recommended` thay cho lọc theo trình độ.
 - **Nhãn tiếng Việt** của mã mục tiêu / chủ đề nằm ở `src/lib/onboarding.ts`, mã phải khớp API.
 - **Test:** unit test `onboardingRedirect`; E2E làm lại khảo sát từ Hồ sơ.
+
+## F14 — Kiểm tra trình độ ✅
+
+- **Island `PlacementTest`**, dùng ở hai nơi:
+  - Nhúng trong bước "Trình độ" của khảo sát ban đầu, để không mất các câu đã trả lời. Làm xong bấm "Dùng trình độ X" thì điền vào khảo sát rồi sang bước tiếp; "Tự chọn trình độ" thì quay lại.
+  - Trang `/placement-test?next=` (link "Kiểm tra trình độ" trên trang Hồ sơ). Làm xong bấm "Lưu vào hồ sơ" (`PATCH /me`).
+  - Trang này không bị middleware chuyển về khảo sát (`PLACEMENT_PATH` trong `src/lib/onboarding.ts`).
+- **Làm bài:**
+  - Mỗi câu là một từ + 4 nghĩa. Không báo đúng / sai từng câu.
+  - Nút "Tôi không biết" (phím 0); phím 1–4 để chọn đáp án.
+  - Client không biết đáp án, chỉ biết các câu "Tôi không biết". Khi số câu này đủ để chắc chắn một trình độ không đạt, bài dừng và gửi đi luôn: các trình độ cao hơn không còn ảnh hưởng tới kết quả.
+- **Kết quả:** trình độ, tên gọi, mô tả "làm được gì" và thanh điểm của từng trình độ đã làm.
+- **Test:** E2E `e2e/levels.spec.ts` (dừng sớm sau 3 câu "Tôi không biết" → A1; mở bài kiểm tra từ khảo sát).
+
+## F15 — Phân loại theo lứa tuổi và cấp độ ✅
+
+- **Khảo sát:** thêm bước nhóm tuổi (`AGE_GROUP_LABELS` trong `src/lib/onboarding.ts`, mã khớp `AGE_GROUPS` của API). Trang Hồ sơ hiện nhóm tuổi trong thẻ "Mục tiêu học tập".
+- **Thư viện:** thêm hàng lọc "Mọi lứa tuổi / Trẻ em / Thiếu niên / Người lớn" (`?age=`), kết hợp được với lọc trình độ (`?level=A1&age=kids`). Nhóm tuổi trong hồ sơ có chấm đánh dấu. Lọc ra rỗng thì hiện thông báo.
+- **Từ trong deck** (`CardTable`), khi đã có từ được AI chấm:
+  - Lọc theo trình độ của từ (`wordLevel`).
+  - Sắp xếp: thứ tự thêm, dễ → khó, khó → dễ, A → Z. Từ chưa chấm luôn nằm cuối.
+- **Test:** E2E lọc thư viện theo lứa tuổi và giữ bộ lọc khi đổi trình độ; sắp xếp từ theo độ khó.
+
+## F16 — Gói Premium, dùng thử và thanh toán VNPay ✅
+
+- **Quyền:** `user.isPremium`, `user.trialSecondsLeft` (từ `/me`); `hasPremiumAccess()` (`src/lib/types.ts`) và `planState()` (`premium` \| `trial` \| `free`, `src/lib/plan.ts`).
+- **Khóa tính năng ở SSR:** hết dùng thử và chưa mua thì `PremiumGate.astro` thay cho nội dung, kèm nút "Nâng cấp". Áp dụng cho:
+  - trang trắc nghiệm;
+  - `/decks/from-text`;
+  - biểu đồ trên dashboard.
+- **Khóa tính năng khi gọi API:** gặp lỗi 402 (`premium_required`, `free_deck_limit`; vd hết dùng thử giữa chừng, thêm bộ từ thư viện, nút AI trong `CardFormDialog`), `notifyError()` (`src/lib/errors.ts`) hiện toast kèm nút "Xem gói Premium". Mọi chỗ báo lỗi API bằng toast dùng hàm này.
+- **Dùng thử:**
+  - Island `TrialBanner` ở đầu `main` của `AppLayout`, chỉ hiện khi đang dùng thử. Đếm ngược `mm:ss`; đồng hồ chỉ chạy khi tab đang hiện.
+  - Gửi `POST /v1/me/trial/heartbeat` khi mở trang và mỗi 30 giây, lấy số giây còn lại từ server làm chuẩn.
+  - Hết giờ thì banner đổi sang lời nhắc nâng cấp.
+- **Lối vào nâng cấp** (khi chưa có Premium):
+  - Thẻ "Nâng cấp Premium" cuối sidebar.
+  - Nút "Premium" trên thanh trên ở mobile (thanh tab dưới đáy giữ 5 mục).
+  - Thẻ "Gói của bạn" trên trang Hồ sơ.
+  - Dòng "Gói miễn phí: đã dùng x/3 bộ từ" trên trang Bộ từ vựng.
+- **`/pricing`:**
+  - Trạng thái gói hiện tại.
+  - So sánh Miễn phí / Premium (`PREMIUM_FEATURES`).
+  - Nút thanh toán (`CheckoutButton`: `POST /v1/billing/checkout` rồi `window.location.assign(paymentUrl)` sang VNPay). Đã có Premium thì nút là "Gia hạn thêm 30 ngày".
+  - Ghi chú thẻ test khi đang dùng sandbox, và lịch sử thanh toán.
+  - Chưa cấu hình VNPay (`paymentEnabled = false`) thì khóa nút.
+- **Landing page:** mục "Bảng giá" (`#bang-gia`, `components/landing/Pricing.astro`), nhãn Premium trên các thẻ tính năng, câu hỏi về giá / thanh toán trong Hỏi đáp. Phần "Khoa học" mô tả SM-2 + độ khó AI (không còn HLR). Hằng số giá / giới hạn dùng chung ở `src/lib/plan.ts`. E2E `e2e/landing.spec.ts`.
+- **`/billing/return`:** VNPay đưa người dùng quay về đây.
+  - SSR gọi `GET /v1/billing/vnpay/return` với nguyên query để API kiểm tra chữ ký và xác nhận đơn.
+  - Sau đó cập nhật `Astro.locals.user`, để layout hiện đúng gói ngay trong lần render này.
+  - Hiển thị: thành công (Premium đến ngày …), thất bại (giải thích theo mã phản hồi VNPay, vd `24` = đã hủy), hoặc không tìm thấy giao dịch.
+- **Test:**
+  - Unit: `test/plan.test.ts`.
+  - E2E `e2e/levels.spec.ts`: trang Premium của tài khoản demo (Premium 1 năm); link quay về không hợp lệ.
+  - Luồng thanh toán thật cần tài khoản VNPay sandbox nên kiểm tra tay.
+
+## F17 — Độ khó của từ ✅
+
+- **`DifficultyBadge`** (`src/components/deck/DifficultyBadge.tsx`) dưới từ trong `CardTable`:
+  - Nhãn trình độ CEFR của từ (màu `LEVEL_BADGE`).
+  - Nhãn độ khó "Dễ / Vừa / Khó + điểm" (1–3 / 4–6 / 7–10; xanh lá / xanh / cam).
+  - Tooltip ghi rõ là AI ước tính.
+- **Từ vừa thêm:** chưa có nhãn (API chấm nền), nhãn xuất hiện sau khi tải lại trang.
+- **Test:** E2E thấy nhãn độ khó và sắp xếp khó → dễ đúng thứ tự.
 
 ## F10 — Hoàn thiện
 

@@ -3,7 +3,11 @@ import { ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 
 const user = Astro.locals.user
-const highlights = ['Miễn phí', 'Không cần cài đặt', 'Học trên mọi thiết bị']
+const highlights = [
+  'Học flashcard miễn phí',
+  'Dùng thử Premium 10 phút',
+  'Không cần cài đặt, học trên mọi thiết bị',
+]
 ---
 
 <section class="relative overflow-hidden">
@@ -18,7 +22,7 @@ const highlights = ['Miễn phí', 'Không cần cài đặt', 'Học trên mọ
     <div class="text-center lg:text-left">
       <span class="bg-background/70 text-muted-foreground mb-6 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium backdrop-blur">
         <Sparkles className="text-highlight size-3.5" />
-        Lịch ôn tập thích ứng dựa trên nghiên cứu của Duolingo
+        Lịch ôn SM-2 theo độ khó của từng từ, do AI đánh giá
       </span>
       <h1 class="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
         Nhớ từ vựng <span class="text-primary">lâu hơn</span>,<br class="hidden sm:block" /> ôn tập{' '}
@@ -41,8 +45,8 @@ const highlights = ['Miễn phí', 'Không cần cài đặt', 'Học trên mọ
         </span>
       </h1>
       <p class="text-muted-foreground mx-auto mt-6 max-w-xl text-lg text-pretty lg:mx-0">
-        Memora dùng AI để tạo thẻ từ vựng trong vài giây và học cách trí nhớ của riêng bạn hoạt
-        động, để nhắc bạn ôn đúng lúc bạn sắp quên — không sớm hơn, không muộn hơn.
+        Bắt đầu với bộ từ đúng trình độ và lứa tuổi của bạn, hoặc để AI soạn thẻ trong vài giây.
+        Memora nhắc bạn ôn đúng lúc sắp quên: từ khó gặp lại sớm hơn, từ đã thuộc giãn ra vài tuần.
       </p>
       <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
         <a href={user ? '/dashboard' : '/register'} class={buttonVariants({ size: 'lg' })}>
@@ -83,7 +87,15 @@ const highlights = ['Miễn phí', 'Không cần cài đặt', 'Học trên mọ
           <!-- Mặt trước -->
           <div class="bg-card absolute inset-0 flex flex-col rounded-3xl border p-8 shadow-xl backface-hidden">
             <div class="text-muted-foreground flex items-center justify-between text-xs font-medium">
-              <span class="bg-muted rounded-full px-2.5 py-1">IELTS Core · 12/40</span>
+              <span class="flex items-center gap-1.5">
+                <span class="bg-muted rounded-full px-2.5 py-1">IELTS Core · 12/40</span>
+                <span class="bg-warning/15 text-warning rounded px-1.5 py-0.5 text-[0.6875rem] font-bold">
+                  C1
+                </span>
+                <span class="bg-warning/15 text-warning rounded px-1.5 py-0.5 text-[0.6875rem]">
+                  Khó 8
+                </span>
+              </span>
               <span class="flex items-center gap-1">
                 <Volume2 className="size-4" /> Phát âm
               </span>
@@ -120,11 +132,11 @@ const highlights = ['Miễn phí', 'Không cần cài đặt', 'Học trên mọ
         <span class="bg-highlight/20 text-highlight grid size-7 place-items-center rounded-lg">
           <Sparkles className="size-4" />
         </span>
-        Điền bằng AI trong 2 giây
+        Điền bằng AI trong vài giây
       </div>
       <div class="bg-background/90 absolute -right-2 -bottom-12 rounded-2xl sm:-bottom-6 border px-4 py-3 shadow-lg backdrop-blur motion-safe:animate-[float_6s_ease-in-out_3s_infinite] sm:-right-8">
         <p class="text-muted-foreground text-xs">Ôn lại sau</p>
-        <p class="font-semibold">4 ngày</p>
+        <p class="font-semibold">6 ngày</p>
         <div class="bg-muted mt-2 h-1.5 w-32 overflow-hidden rounded-full">
           <div class="bg-primary h-full w-[90%] rounded-full"></div>
         </div>
