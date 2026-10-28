@@ -1,0 +1,166 @@
+---
+import { Search } from 'lucide-react'
+import Pagination from '@/components/admin/Pagination.astro'
+import { buttonVariants } from '@/components/ui/button'
+import AdminLibraryDeckForm from '@/islands/AdminLibraryDeckForm'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminLibraryDeck, Paged } from '@/lib/admin-types'
+import { formatNumber, formatRelative, hrefWith } from '@/lib/admin'
+import { LEVEL_BADGE } from '@/lib/levels'
+import { serverApi } from '@/lib/server-fetch'
+import { LEVELS } from '@/lib/types'
+
+// Thư viện bộ từ mẫu (F18, đợt 2): admin sửa trực tiếp trong DB.
+const params = Astro.url.searchParams
+const q = params.get('q')?.trim() ?? ''
+const level = LEVELS.find((l) => l === params.get('level')) ?? null
+const STATUSES = [
+  { value: null, label: 'Tất cả' },
+  { value: 'true', label: 'Đang hiện' },
+  { value: 'false', label: 'Đang ẩn' },
+] as const
+const published = STATUSES.find((s) => s.value === params.get('published'))?.value ?? null
+const SORTS = [
+  { value: 'order', label: 'Theo trình độ' },
+  { value: 'adds', label: 'Nhiều người thêm' },
+  { value: 'updated', label: 'Mới sửa' },
+] as const
+const sort = SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'order'
+const page = Math.max(1, Number(params.get('page')) || 1)
+const LIMIT = 30
+
+const query = new URLSearchParams({ page: String(page), limit: String(LIMIT), sort })
+if (q) query.set('q', q)
+if (level) query.set('level', level)
+if (published) query.set('published', published)
+const list = await serverApi<Paged<AdminLibraryDeck>>(Astro, `/v1/admin/library?${query}`)
+---
+
+<AdminLayout
+  title="Thư viện bộ từ"
+  description="Bộ từ mẫu người học thêm vào để học ngay. Sửa ở đây có hiệu lực ngay với bộ gốc; bản sao của người học không đổi."
+>
+  <Fragment slot="actions">
+    <AdminLibraryDeckForm client:idle />
+  </Fragment>
+
+  <div class="mb-4 grid gap-3">
+    <form method="get" role="search" class="relative sm:w-96">
+      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Tìm theo tên, slug, chủ đề…"
+        aria-label="Tìm bộ từ"
+        class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border pr-3 pl-8 text-sm outline-none focus-visible:ring-3"
+      />
+      {level && <input type="hidden" name="level" value={level} />}
+      {published && <input type="hidden" name="published" value={published} />}
+      {sort !== 'order' && <input type="hidden" name="sort" value={sort} />}
+    </form>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo trình độ">
+        <a
+          href={hrefWith(Astro.url, { level: null, page: null })}
+          aria-current={level === null ? 'true' : undefined}
+          class={buttonVariants({ size: 'sm', variant: level === null ? 'secondary' : 'ghost' })}
+        >
+          Mọi trình độ
+        </a>
+        {LEVELS.map((l) => (
+          <a
+            href={hrefWith(Astro.url, { level: l, page: null })}
+            aria-current={level === l ? 'true' : undefined}
+            class={buttonVariants({ size: 'sm', variant: level === l ? 'secondary' : 'ghost' })}
+          >
+            {l}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo trạng thái">
+        {STATUSES.map((s) => (
+          <a
+            href={hrefWith(Astro.url, { published: s.value, page: null })}
+            aria-current={published === s.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: published === s.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1 lg:ml-auto" aria-label="Sắp xếp">
+        {SORTS.map((s) => (
+          <a
+            href={hrefWith(Astro.url, { sort: s.value === 'order' ? null : s.value, page: null })}
+            aria-current={sort === s.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: sort === s.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  </div>
+
+  <div class="bg-card overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="text-muted-foreground border-b text-left">
+        <tr>
+          <th class="px-4 py-2.5 font-medium">Bộ từ</th>
+          <th class="px-4 py-2.5 text-right font-medium">Số từ</th>
+          <th class="px-4 py-2.5 text-right font-medium">Người thêm</th>
+          <th class="px-4 py-2.5 font-medium">Trạng thái</th>
+          <th class="hidden px-4 py-2.5 font-medium md:table-cell">Sửa lần cuối</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.items.map((d) => (
+          <tr class="hover:bg-muted/40 border-b last:border-0">
+            <td class="max-w-96 px-4 py-2.5">
+              <div class="flex items-center gap-2">
+                <span class:list={['rounded px-1.5 text-xs font-bold', LEVEL_BADGE[d.level]]}>
+                  {d.level}
+                </span>
+                <a href={`/admin/library/${d.id}`} class="hover:text-primary truncate font-medium">
+                  {d.title}
+                </a>
+              </div>
+              <p class="text-muted-foreground truncate font-mono text-xs">{d.slug}</p>
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums">{d.cardCount}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums">{formatNumber(d.addCount)}</td>
+            <td class="px-4 py-2.5">
+              {d.isPublished ? (
+                <span class="bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium">
+                  Đang hiện
+                </span>
+              ) : (
+                <span class="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium">
+                  Đang ẩn
+                </span>
+              )}
+            </td>
+            <td class="text-muted-foreground hidden px-4 py-2.5 md:table-cell">
+              {formatRelative(d.updatedAt)}
+            </td>
+          </tr>
+        ))}
+        {list.items.length === 0 && (
+          <tr>
+            <td colspan="5" class="text-muted-foreground px-4 py-10 text-center">
+              Không có bộ từ nào khớp bộ lọc.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+  <Pagination page={page} total={list.total} limit={LIMIT} />
+</AdminLayout>

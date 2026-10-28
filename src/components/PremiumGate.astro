@@ -1,7 +1,8 @@
 ---
 import { Crown } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
-import { PREMIUM_PRICE_LABEL } from '@/lib/plan'
+import { priceLabel } from '@/lib/plan'
+import { getPublicSettings } from '@/lib/settings'
 
 // Thay cho nội dung của tính năng Premium (F16) khi người dùng đã hết dùng thử và chưa mua.
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 }
 
 const { feature, description, back, class: className } = Astro.props
+const settings = await getPublicSettings()
 ---
 
 <section
@@ -33,7 +35,7 @@ const { feature, description, back, class: className } = Astro.props
   </div>
   <div class="flex flex-wrap justify-center gap-2">
     <a href="/pricing" class={buttonVariants()}>
-      <Crown /> Nâng cấp · {PREMIUM_PRICE_LABEL}
+      <Crown /> Nâng cấp · {priceLabel(settings)}
     </a>
     {back && (
       <a href={back.href} class={buttonVariants({ variant: 'outline' })}>

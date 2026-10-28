@@ -1,0 +1,218 @@
+---
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminUserList, UserPlan } from '@/lib/admin-types'
+import { formatNumber, formatRelative, hrefWith, PLAN_META } from '@/lib/admin'
+import { formatCountdown, formatDate } from '@/lib/plan'
+import { serverApi } from '@/lib/server-fetch'
+
+// Danh sách người dùng (F18): tìm kiếm, lọc, sắp xếp, phân trang đều trên query string.
+const PAGE_SIZE = 20
+const params = Astro.url.searchParams
+const admin = Astro.locals.user!
+
+const PLANS: { value: UserPlan | null; label: string }[] = [
+  { value: null, label: 'Tất cả' },
+  { value: 'premium', label: 'Premium' },
+  { value: 'trial', label: 'Dùng thử' },
+  { value: 'free', label: 'Miễn phí' },
+]
+// Lọc trạng thái: mỗi lựa chọn là một cặp tham số gửi API
+const STATUSES = [
+  { key: null, label: 'Mọi trạng thái' },
+  { key: 'locked', label: 'Bị khóa' },
+  { key: 'unverified', label: 'Chưa xác thực' },
+  { key: 'admin', label: 'Quản trị viên' },
+] as const
+const SORTS = [
+  { value: 'created_desc', label: 'Mới đăng ký' },
+  { value: 'last_active', label: 'Hoạt động gần đây' },
+  { value: 'email', label: 'Email A–Z' },
+] as const
+
+const q = params.get('q')?.trim() ?? ''
+const plan = PLANS.find((p) => p.value === params.get('plan'))?.value ?? null
+const status = STATUSES.find((s) => s.key === params.get('status'))?.key ?? null
+const sort = SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'created_desc'
+const page = Math.max(1, Number(params.get('page')) || 1)
+
+const query = new URLSearchParams({ page: String(page), limit: String(PAGE_SIZE), sort })
+if (q) query.set('q', q)
+if (plan) query.set('plan', plan)
+if (status === 'locked') query.set('locked', 'true')
+if (status === 'unverified') query.set('verified', 'false')
+if (status === 'admin') query.set('role', 'admin')
+const { items, total } = await serverApi<AdminUserList>(Astro, `/v1/admin/users?${query}`)
+const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+---
+
+<AdminLayout title="Người dùng" description={`${formatNumber(total)} tài khoản khớp bộ lọc.`}>
+  <div class="mb-4 grid gap-3">
+    <form method="get" role="search" class="relative sm:w-96">
+      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Tìm theo email hoặc tên…"
+        aria-label="Tìm người dùng"
+        class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border pr-3 pl-8 text-sm outline-none focus-visible:ring-3"
+      />
+      {plan && <input type="hidden" name="plan" value={plan} />}
+      {status && <input type="hidden" name="status" value={status} />}
+      {sort !== 'created_desc' && <input type="hidden" name="sort" value={sort} />}
+    </form>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo gói">
+        {PLANS.map((p) => (
+          <a
+            href={hrefWith(Astro.url, { plan: p.value, page: null })}
+            aria-current={plan === p.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: plan === p.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {p.label}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo trạng thái">
+        {STATUSES.map((s) => (
+          <a
+            href={hrefWith(Astro.url, { status: s.key, page: null })}
+            aria-current={status === s.key ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: status === s.key ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1 lg:ml-auto" aria-label="Sắp xếp">
+        {SORTS.map((s) => (
+          <a
+            href={hrefWith(Astro.url, {
+              sort: s.value === 'created_desc' ? null : s.value,
+              page: null,
+            })}
+            aria-current={sort === s.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: sort === s.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  </div>
+
+  <div class="bg-card overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="text-muted-foreground border-b text-left">
+        <tr>
+          <th class="px-4 py-2.5 font-medium">Người dùng</th>
+          <th class="px-4 py-2.5 font-medium">Gói</th>
+          <th class="hidden px-4 py-2.5 text-right font-medium md:table-cell">Bộ từ</th>
+          <th class="hidden px-4 py-2.5 font-medium lg:table-cell">Hoạt động gần nhất</th>
+          <th class="hidden px-4 py-2.5 font-medium sm:table-cell">Đăng ký</th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((u) => (
+          <tr class="hover:bg-muted/40 border-b last:border-0">
+            <td class="max-w-72 px-4 py-3">
+              <a
+                href={`/admin/users/${u.id}`}
+                class="hover:text-primary block truncate font-medium"
+              >
+                {u.name}
+              </a>
+              <p class="text-muted-foreground truncate text-xs">{u.email}</p>
+              <div class="mt-1 flex flex-wrap gap-1 empty:hidden">
+                {u.role === 'admin' && (
+                  <span class="bg-primary/10 text-primary rounded px-1.5 text-[0.6875rem] font-semibold">
+                    Admin
+                  </span>
+                )}
+                {u.lockedAt && (
+                  <span class="bg-destructive/10 text-destructive rounded px-1.5 text-[0.6875rem] font-semibold">
+                    Bị khóa
+                  </span>
+                )}
+                {!u.emailVerified && (
+                  <span class="bg-muted text-muted-foreground rounded px-1.5 text-[0.6875rem] font-semibold">
+                    Chưa xác thực
+                  </span>
+                )}
+              </div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
+              <span
+                class:list={[
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  PLAN_META[u.plan].badge,
+                ]}
+              >
+                {PLAN_META[u.plan].label}
+              </span>
+              <p class="text-muted-foreground mt-1 text-xs">
+                {u.plan === 'premium' && `đến ${formatDate(u.premiumUntil!, admin.timezone)}`}
+                {u.plan === 'trial' && `còn ${formatCountdown(u.trialSecondsLeft)}`}
+              </p>
+            </td>
+            <td class="hidden px-4 py-3 text-right tabular-nums md:table-cell">{u.deckCount}</td>
+            <td class="text-muted-foreground hidden px-4 py-3 lg:table-cell">
+              {u.lastReviewAt ? formatRelative(u.lastReviewAt) : 'Chưa học'}
+            </td>
+            <td class="text-muted-foreground hidden px-4 py-3 whitespace-nowrap sm:table-cell">
+              {formatDate(u.createdAt, admin.timezone)}
+            </td>
+          </tr>
+        ))}
+        {items.length === 0 && (
+          <tr>
+            <td colspan="5" class="text-muted-foreground px-4 py-10 text-center">
+              Không có người dùng nào khớp bộ lọc.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+
+  {totalPages > 1 && (
+    <nav class="mt-4 flex items-center justify-center gap-2" aria-label="Phân trang">
+      <a
+        href={hrefWith(Astro.url, { page: page - 1 })}
+        aria-disabled={page <= 1}
+        class={buttonVariants({
+          size: 'sm',
+          variant: 'outline',
+          className: page <= 1 ? 'pointer-events-none opacity-50' : '',
+        })}
+      >
+        <ChevronLeft /> Trước
+      </a>
+      <span class="text-muted-foreground text-sm tabular-nums">
+        Trang {page}/{totalPages}
+      </span>
+      <a
+        href={hrefWith(Astro.url, { page: page + 1 })}
+        aria-disabled={page >= totalPages}
+        class={buttonVariants({
+          size: 'sm',
+          variant: 'outline',
+          className: page >= totalPages ? 'pointer-events-none opacity-50' : '',
+        })}
+      >
+        Sau <ChevronRight />
+      </a>
+    </nav>
+  )}
+</AdminLayout>

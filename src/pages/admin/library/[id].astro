@@ -1,0 +1,73 @@
+---
+import AdminLibraryCards from '@/islands/AdminLibraryCards'
+import AdminLibraryDeckForm from '@/islands/AdminLibraryDeckForm'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminLibraryCard, AdminLibraryDeck } from '@/lib/admin-types'
+import { formatNumber, formatRelative } from '@/lib/admin'
+import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
+import { AGE_GROUP_LABELS, INTERESTS } from '@/lib/onboarding'
+import { NotFoundError, serverApi } from '@/lib/server-fetch'
+import type { AgeGroup } from '@/lib/types'
+
+// Chi tiết một bộ thư viện (F18): thông tin, xuất bản / ẩn, danh sách từ.
+let data: { deck: AdminLibraryDeck; cards: AdminLibraryCard[] }
+try {
+  data = await serverApi(Astro, `/v1/admin/library/${Astro.params.id}`)
+} catch (err) {
+  if (err instanceof NotFoundError) return Astro.rewrite('/404')
+  throw err
+}
+const { deck, cards } = data
+const interestLabel = (code: string) => (INTERESTS as Record<string, string>)[code] ?? code
+---
+
+<AdminLayout title={deck.title} back={{ href: '/admin/library', label: 'Thư viện bộ từ' }}>
+  <Fragment slot="actions">
+    <AdminLibraryDeckForm client:idle deck={deck} />
+  </Fragment>
+
+  <section class="bg-card mb-6 rounded-xl border p-5">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class:list={['rounded-md px-2 py-0.5 text-xs font-bold', LEVEL_BADGE[deck.level]]}>
+        {deck.level} · {LEVEL_NAMES[deck.level]}
+      </span>
+      {deck.isPublished ? (
+        <span class="bg-success/15 text-success rounded-full px-2 py-0.5 text-xs font-medium">
+          Đang hiện
+        </span>
+      ) : (
+        <span class="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium">
+          Đang ẩn — người học chưa thấy bộ này
+        </span>
+      )}
+      <span class="text-muted-foreground font-mono text-xs">{deck.slug}</span>
+    </div>
+    <p class="mt-3">{deck.description}</p>
+    <dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-4">
+      <div>
+        <dt class="text-muted-foreground text-xs">Số từ · Người thêm</dt>
+        <dd class="tabular-nums">
+          {deck.cardCount} · {formatNumber(deck.addCount)}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted-foreground text-xs">Chủ đề</dt>
+        <dd>{deck.topic}</dd>
+      </div>
+      <div>
+        <dt class="text-muted-foreground text-xs">Nhóm tuổi</dt>
+        <dd>{deck.ageGroups.map((g: AgeGroup) => AGE_GROUP_LABELS[g].label).join(', ')}</dd>
+      </div>
+      <div>
+        <dt class="text-muted-foreground text-xs">Sửa lần cuối</dt>
+        <dd>{formatRelative(deck.updatedAt)}</dd>
+      </div>
+      <div class="sm:col-span-4">
+        <dt class="text-muted-foreground text-xs">Chủ đề quan tâm (gợi ý)</dt>
+        <dd>{deck.interests.map(interestLabel).join(', ')}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <AdminLibraryCards client:load deckId={deck.id} language={deck.language} initialCards={cards} />
+</AdminLayout>

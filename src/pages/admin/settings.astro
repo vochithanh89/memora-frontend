@@ -1,0 +1,21 @@
+---
+import AdminSettingsForm from '@/islands/AdminSettingsForm'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminSettings } from '@/lib/admin-types'
+import { serverApi } from '@/lib/server-fetch'
+import { clearPublicSettingsCache } from '@/lib/settings'
+
+// Cấu hình runtime (F18, đợt 3). Lưu xong trang được tải lại: xóa cache cấu hình công khai của
+// frontend để các trang khác (landing, trang giá…) thấy giá trị mới ngay.
+clearPublicSettingsCache()
+const { settings } = await serverApi<{ settings: AdminSettings }>(Astro, '/v1/admin/settings')
+---
+
+<AdminLayout
+  title="Cấu hình"
+  description="Có hiệu lực ngay, không cần deploy. Mỗi lần đổi đều được ghi vào nhật ký quản trị."
+>
+  <div class="max-w-3xl">
+    <AdminSettingsForm client:load initial={settings} />
+  </div>
+</AdminLayout>

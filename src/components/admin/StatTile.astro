@@ -1,0 +1,16 @@
+---
+// Ô số liệu của trang quản trị: nhãn, con số lớn, dòng phụ.
+interface Props {
+  label: string
+  value: string | number
+  hint?: string
+}
+
+const { label, value, hint } = Astro.props
+---
+
+<div class="bg-card rounded-xl border p-4">
+  <p class="text-muted-foreground text-sm">{label}</p>
+  <p class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</p>
+  {hint && <p class="text-muted-foreground mt-0.5 text-xs">{hint}</p>}
+</div>

@@ -1,0 +1,279 @@
+---
+import { ChevronLeft, ChevronRight, Download, Search } from 'lucide-react'
+import BarChart from '@/components/admin/BarChart.astro'
+import StatTile from '@/components/admin/StatTile.astro'
+import { buttonVariants } from '@/components/ui/button'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminPaymentList, AdminRevenue, PaymentDisplayStatus } from '@/lib/admin-types'
+import {
+  formatDateTime,
+  formatNumber,
+  formatPercent,
+  hrefWith,
+  PAYMENT_STATUS_META,
+} from '@/lib/admin'
+import { formatDate, formatVnd } from '@/lib/plan'
+import { serverApi } from '@/lib/server-fetch'
+
+// Doanh thu và giao dịch (F18). Khoảng thời gian, lọc, phân trang trên query string.
+const admin = Astro.locals.user!
+const params = Astro.url.searchParams
+const RANGES = [7, 30, 90, 365] as const
+const days = RANGES.find((d) => String(d) === params.get('days')) ?? 30
+const STATUSES: { value: PaymentDisplayStatus | null; label: string }[] = [
+  { value: null, label: 'Tất cả' },
+  { value: 'paid', label: 'Thành công' },
+  { value: 'failed', label: 'Thất bại' },
+  { value: 'pending', label: 'Đang chờ' },
+  { value: 'expired', label: 'Hết hạn' },
+]
+const status = STATUSES.find((s) => s.value === params.get('status'))?.value ?? null
+const q = params.get('q')?.trim() ?? ''
+const isDate = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+const from = isDate(params.get('from'))
+const to = isDate(params.get('to'))
+const page = Math.max(1, Number(params.get('page')) || 1)
+const PAGE_SIZE = 20
+
+const filters = new URLSearchParams()
+if (status) filters.set('status', status)
+if (q) filters.set('q', q)
+if (from) filters.set('from', from)
+if (to) filters.set('to', to)
+const listQuery = new URLSearchParams(filters)
+listQuery.set('page', String(page))
+listQuery.set('limit', String(PAGE_SIZE))
+
+const [revenue, list] = await Promise.all([
+  serverApi<AdminRevenue>(Astro, `/v1/admin/revenue?days=${days}`),
+  serverApi<AdminPaymentList>(Astro, `/v1/admin/payments?${listQuery}`),
+])
+const s = revenue.summary
+const totalPages = Math.max(1, Math.ceil(list.total / PAGE_SIZE))
+const exportHref = `/api/v1/admin/payments/export${filters.size > 0 ? `?${filters}` : ''}`
+---
+
+<AdminLayout title="Doanh thu" description="Chỉ đơn thanh toán thành công được tính doanh thu.">
+  <nav class="mb-4 flex flex-wrap gap-1" aria-label="Khoảng thời gian">
+    {RANGES.map((d) => (
+      <a
+        href={hrefWith(Astro.url, { days: d === 30 ? null : d })}
+        aria-current={d === days ? 'true' : undefined}
+        class={buttonVariants({ size: 'sm', variant: d === days ? 'secondary' : 'ghost' })}
+      >
+        {d === 365 ? '1 năm' : `${d} ngày`}
+      </a>
+    ))}
+  </nav>
+
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Tổng hợp">
+    <StatTile
+      label="Doanh thu"
+      value={formatVnd(s.revenue)}
+      hint={`${formatNumber(s.paid)} đơn · ${formatNumber(s.payers)} người trả tiền`}
+    />
+    <StatTile
+      label="Mua lần đầu / gia hạn"
+      value={`${formatNumber(s.firstTime)} / ${formatNumber(s.renewals)}`}
+      hint={
+        s.arppu !== null ? `Trung bình ${formatVnd(s.arppu)} / người` : 'Chưa có người trả tiền'
+      }
+    />
+    <StatTile
+      label="Tỉ lệ thanh toán thành công"
+      value={formatPercent(s.successRate)}
+      hint={`${formatNumber(s.failed)} thất bại (${formatNumber(s.cancelled)} hủy) · ${formatNumber(s.expired)} hết hạn`}
+    />
+    <StatTile
+      label="Chuyển đổi sang trả phí"
+      value={formatPercent(s.conversionRate)}
+      hint={`${formatNumber(s.converted)}/${formatNumber(s.signups)} người đăng ký trong kỳ · ${formatNumber(s.activePremium)} Premium đang hoạt động`}
+    />
+  </section>
+
+  <div class="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <BarChart
+      title="Doanh thu theo ngày"
+      headline={formatVnd(s.revenue)}
+      data={revenue.timeline.map((d) => ({ date: d.date, value: d.revenue }))}
+      format="vnd"
+    />
+    <section class="bg-card rounded-xl border p-4 sm:p-5">
+      <h2 class="font-semibold">Premium sắp hết hạn</h2>
+      <p class="text-muted-foreground mb-3 text-sm">Trong 7 ngày tới</p>
+      {revenue.expiringSoon.length === 0 ? (
+        <p class="text-muted-foreground text-sm">Không có.</p>
+      ) : (
+        <ul class="divide-y text-sm">
+          {revenue.expiringSoon.map((u) => (
+            <li class="flex items-center gap-2 py-2">
+              <a href={`/admin/users/${u.id}`} class="hover:text-primary min-w-0 flex-1 truncate">
+                {u.email}
+              </a>
+              <span class="text-muted-foreground shrink-0 text-xs">
+                {formatDate(u.premiumUntil, admin.timezone)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
+
+  <!-- Giao dịch -->
+  <div class="mt-10 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-lg font-semibold">Giao dịch ({formatNumber(list.total)})</h2>
+    <a
+      href={exportHref}
+      data-astro-reload
+      data-astro-prefetch="false"
+      class={buttonVariants({ variant: 'outline', size: 'sm' })}
+    >
+      <Download /> Xuất CSV
+    </a>
+  </div>
+  <div class="mb-3 grid gap-3">
+    <form method="get" class="flex flex-wrap items-end gap-2" role="search">
+      {days !== 30 && <input type="hidden" name="days" value={days} />}
+      {status && <input type="hidden" name="status" value={status} />}
+      <div class="relative min-w-60 flex-1 sm:max-w-80">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+        <input
+          type="search"
+          name="q"
+          value={q}
+          placeholder="Email hoặc mã đơn…"
+          aria-label="Tìm giao dịch"
+          class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border pr-3 pl-8 text-sm outline-none focus-visible:ring-3"
+        />
+      </div>
+      <label class="text-muted-foreground grid gap-1 text-xs">
+        Từ ngày
+        <input
+          type="date"
+          name="from"
+          value={from ?? ''}
+          class="border-input bg-background text-foreground h-9 rounded-md border px-2 text-sm"
+        />
+      </label>
+      <label class="text-muted-foreground grid gap-1 text-xs">
+        Đến ngày
+        <input
+          type="date"
+          name="to"
+          value={to ?? ''}
+          class="border-input bg-background text-foreground h-9 rounded-md border px-2 text-sm"
+        />
+      </label>
+      <button
+        type="submit"
+        class={buttonVariants({ size: 'sm', variant: 'secondary', className: 'h-9' })}
+      >
+        Lọc
+      </button>
+    </form>
+    <nav class="flex flex-wrap gap-1" aria-label="Lọc theo trạng thái">
+      {STATUSES.map((st) => (
+        <a
+          href={hrefWith(Astro.url, { status: st.value, page: null })}
+          aria-current={status === st.value ? 'true' : undefined}
+          class={buttonVariants({
+            size: 'sm',
+            variant: status === st.value ? 'secondary' : 'ghost',
+          })}
+        >
+          {st.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+
+  <div class="bg-card overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="text-muted-foreground border-b text-left">
+        <tr>
+          <th class="px-4 py-2.5 font-medium">Mã đơn</th>
+          <th class="px-4 py-2.5 font-medium">Người dùng</th>
+          <th class="hidden px-4 py-2.5 font-medium md:table-cell">Thời gian</th>
+          <th class="px-4 py-2.5 text-right font-medium">Số tiền</th>
+          <th class="px-4 py-2.5 font-medium">Trạng thái</th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.items.map((p) => (
+          <tr class="border-b last:border-0">
+            <td class="px-4 py-2.5">
+              <span class="font-mono text-xs">{p.txnRef}</span>
+              {p.bankCode && <span class="text-muted-foreground block text-xs">{p.bankCode}</span>}
+            </td>
+            <td class="max-w-56 px-4 py-2.5">
+              {p.userId ? (
+                <a href={`/admin/users/${p.userId}`} class="hover:text-primary block truncate">
+                  {p.userEmail}
+                </a>
+              ) : (
+                <span class="text-muted-foreground italic">Tài khoản đã xóa</span>
+              )}
+            </td>
+            <td class="text-muted-foreground hidden px-4 py-2.5 whitespace-nowrap md:table-cell">
+              {formatDateTime(p.paidAt ?? p.createdAt, admin.timezone)}
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
+              {formatVnd(p.amount)}
+            </td>
+            <td class="px-4 py-2.5 whitespace-nowrap">
+              <span
+                class:list={[
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  PAYMENT_STATUS_META[p.status].badge,
+                ]}
+              >
+                {PAYMENT_STATUS_META[p.status].label}
+              </span>
+              {p.responseCode && p.responseCode !== '00' && (
+                <span class="text-muted-foreground ml-1 text-xs">mã {p.responseCode}</span>
+              )}
+            </td>
+          </tr>
+        ))}
+        {list.items.length === 0 && (
+          <tr>
+            <td colspan="5" class="text-muted-foreground px-4 py-10 text-center">
+              Không có giao dịch nào khớp bộ lọc.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+
+  {totalPages > 1 && (
+    <nav class="mt-4 flex items-center justify-center gap-2" aria-label="Phân trang">
+      <a
+        href={hrefWith(Astro.url, { page: page - 1 })}
+        aria-disabled={page <= 1}
+        class={buttonVariants({
+          size: 'sm',
+          variant: 'outline',
+          className: page <= 1 ? 'pointer-events-none opacity-50' : '',
+        })}
+      >
+        <ChevronLeft /> Trước
+      </a>
+      <span class="text-muted-foreground text-sm tabular-nums">
+        Trang {page}/{totalPages}
+      </span>
+      <a
+        href={hrefWith(Astro.url, { page: page + 1 })}
+        aria-disabled={page >= totalPages}
+        class={buttonVariants({
+          size: 'sm',
+          variant: 'outline',
+          className: page >= totalPages ? 'pointer-events-none opacity-50' : '',
+        })}
+      >
+        Sau <ChevronRight />
+      </a>
+    </nav>
+  )}
+</AdminLayout>

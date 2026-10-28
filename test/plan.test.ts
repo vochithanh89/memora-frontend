@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCountdown, formatVnd, planState } from '@/lib/plan'
+import { formatCountdown, formatVnd, planState, priceLabel } from '@/lib/plan'
 import { hasPremiumAccess } from '@/lib/types'
 
 describe('plan (F16)', () => {
@@ -23,5 +23,11 @@ describe('plan (F16)', () => {
 
   it('formatVnd dùng dấu chấm ngăn cách hàng nghìn', () => {
     expect(formatVnd(99000)).toBe('99.000đ')
+  })
+})
+
+describe('priceLabel (F18)', () => {
+  it('formats the configured price and duration', () => {
+    expect(priceLabel({ premiumPriceVnd: 79000, premiumDays: 45 })).toBe('79.000đ / 45 ngày')
   })
 })

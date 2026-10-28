@@ -1,11 +1,13 @@
 ---
 import { ArrowRight, Check, Sparkles, Volume2, X } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { getPublicSettings } from '@/lib/settings'
 
 const user = Astro.locals.user
+const { trialMinutes } = await getPublicSettings()
 const highlights = [
   'Học flashcard miễn phí',
-  'Dùng thử Premium 10 phút',
+  ...(trialMinutes > 0 ? [`Dùng thử Premium ${trialMinutes} phút`] : []),
   'Không cần cài đặt, học trên mọi thiết bị',
 ]
 ---

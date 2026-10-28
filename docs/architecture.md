@@ -48,6 +48,7 @@ memora-frontend/
 │  │  ├─ onboarding.astro            # F13 khảo sát (nhúng bài kiểm tra trình độ)
 │  │  ├─ placement-test.astro        # F14 kiểm tra trình độ
 │  │  ├─ pricing.astro               # F16 gói Premium, nút thanh toán VNPay
+│  │  ├─ admin/                      # F18 quản trị (AdminLayout): index, users/, revenue, library/, words, ai-cache, settings, ai-logs, system, audit
 │  │  ├─ billing/return.astro        # F16 VNPay đưa người dùng quay về
 │  │  └─ api/[...path].ts            # proxy → API worker
 │  ├─ components/            # component .astro tĩnh; components/ui/ = shadcn (React)
@@ -55,7 +56,7 @@ memora-frontend/
 │  │                         #        AiAutofill, TextToDeck, FlashcardSession, QuizSession, ProgressCharts,
 │  │                         #        PlacementTest, TrialBanner, CheckoutButton
 │  ├─ stores/                # nanostores: session, dueCount, studySession
-│  ├─ lib/                   # api.ts, tts.ts, errors.ts (notifyError), plan.ts (gói Premium), onboarding.ts
+│  ├─ lib/                   # api.ts, tts.ts, errors.ts (notifyError), plan.ts (gói Premium), settings.ts (cấu hình công khai), admin*.ts, onboarding.ts
 │  └─ styles/global.css      # Tailwind + design tokens từ Figma
 ├─ astro.config.mjs
 └─ wrangler.jsonc            # services: [{ binding: "API", service: "memora-api" }]

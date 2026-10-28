@@ -1,0 +1,176 @@
+---
+import { Search } from 'lucide-react'
+import Pagination from '@/components/admin/Pagination.astro'
+import { difficultyTone } from '@/components/deck/DifficultyBadge'
+import { buttonVariants } from '@/components/ui/button'
+import AdminWordsTable from '@/islands/AdminWordsTable'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminWordList, ForgottenWord } from '@/lib/admin-types'
+import { formatNumber, formatPercent, hrefWith } from '@/lib/admin'
+import { serverApi } from '@/lib/server-fetch'
+import { LEVELS } from '@/lib/types'
+
+// Độ khó từ vựng (F17) dưới góc nhìn quản trị (F18, đợt 2) + từ hay bị quên.
+const params = Astro.url.searchParams
+const q = params.get('q')?.trim() ?? ''
+const level = LEVELS.find((l) => l === params.get('level')) ?? null
+const SOURCES = [
+  { value: null, label: 'Mọi nguồn' },
+  { value: 'ai', label: 'AI chấm' },
+  { value: 'manual', label: 'Sửa tay' },
+] as const
+const source = SOURCES.find((s) => s.value === params.get('source'))?.value ?? null
+const SORTS = [
+  { value: 'word', label: 'A → Z' },
+  { value: 'score_desc', label: 'Khó trước' },
+  { value: 'score_asc', label: 'Dễ trước' },
+  { value: 'updated', label: 'Mới cập nhật' },
+] as const
+const sort = SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'word'
+const page = Math.max(1, Number(params.get('page')) || 1)
+const LIMIT = 30
+
+const query = new URLSearchParams({ page: String(page), limit: String(LIMIT), sort })
+if (q) query.set('q', q)
+if (level) query.set('level', level)
+if (source) query.set('source', source)
+const [list, forgotten] = await Promise.all([
+  serverApi<AdminWordList>(Astro, `/v1/admin/words?${query}`),
+  serverApi<{ items: ForgottenWord[] }>(Astro, '/v1/admin/words/forgotten?days=90&limit=10'),
+])
+const totalWords = list.distribution.reduce((n, d) => n + d.count, 0)
+const maxCount = Math.max(1, ...list.distribution.map((d) => d.count))
+---
+
+<AdminLayout
+  title="Độ khó từ vựng"
+  description="AI chấm độ khó 1–10 cho mọi từ (dùng chung giữa người học); từ khó bắt đầu với hệ số dễ thấp hơn trong SM-2."
+>
+  <div class="mb-6 grid gap-4 lg:grid-cols-2">
+    <section class="bg-card rounded-xl border p-4 sm:p-5" aria-labelledby="dist-title">
+      <h2 id="dist-title" class="font-semibold">
+        Phân bố độ khó
+      </h2>
+      <p class="text-muted-foreground mb-3 text-sm">{formatNumber(totalWords)} từ đã có độ khó</p>
+      <ul class="grid gap-1.5">
+        {list.distribution.map((d) => (
+          <li class="flex items-center gap-2 text-sm">
+            <span class="text-muted-foreground w-16 text-xs">
+              {difficultyTone(d.score).label}
+              <span class="text-foreground ml-1 text-sm tabular-nums">{d.score}</span>
+            </span>
+            <span class="bg-muted h-3 flex-1 overflow-hidden rounded-full">
+              <!-- Một chuỗi số liệu: một màu (skill dataviz); nhóm dễ / vừa / khó ghi ở nhãn -->
+              <span
+                class="bg-primary block h-full rounded-full"
+                style={`width: ${(d.count / maxCount) * 100}%`}
+              ></span>
+            </span>
+            <span class="text-muted-foreground w-12 text-right tabular-nums">
+              {formatNumber(d.count)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="bg-card rounded-xl border p-4 sm:p-5" aria-labelledby="forgot-title">
+      <h2 id="forgot-title" class="font-semibold">
+        Từ hay bị quên
+      </h2>
+      <p class="text-muted-foreground mb-3 text-sm">
+        90 ngày qua, tỉ lệ ôn "chưa nhớ" (bỏ lần ôn đầu), tối thiểu 5 lượt
+      </p>
+      {forgotten.items.length === 0 ? (
+        <p class="text-muted-foreground text-sm">Chưa đủ dữ liệu.</p>
+      ) : (
+        <ul class="divide-y text-sm">
+          {forgotten.items.map((w) => (
+            <li class="flex items-center gap-3 py-1.5">
+              <a
+                href={hrefWith(Astro.url, { q: w.word, page: null })}
+                class="hover:text-primary min-w-0 flex-1 truncate font-medium"
+              >
+                {w.word}
+              </a>
+              <span class="text-muted-foreground text-xs tabular-nums">
+                {w.lapses}/{w.reviews} lượt · {w.learners} người
+              </span>
+              <span class="text-destructive w-10 text-right font-semibold tabular-nums">
+                {formatPercent(w.lapseRate)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
+
+  <div class="mb-4 grid gap-3">
+    <form method="get" role="search" class="relative sm:w-80">
+      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2" />
+      <input
+        type="search"
+        name="q"
+        value={q}
+        placeholder="Tìm từ…"
+        aria-label="Tìm từ"
+        class="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-9 w-full rounded-md border pr-3 pl-8 text-sm outline-none focus-visible:ring-3"
+      />
+      {level && <input type="hidden" name="level" value={level} />}
+      {source && <input type="hidden" name="source" value={source} />}
+      {sort !== 'word' && <input type="hidden" name="sort" value={sort} />}
+    </form>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo trình độ">
+        <a
+          href={hrefWith(Astro.url, { level: null, page: null })}
+          aria-current={level === null ? 'true' : undefined}
+          class={buttonVariants({ size: 'sm', variant: level === null ? 'secondary' : 'ghost' })}
+        >
+          Mọi trình độ
+        </a>
+        {LEVELS.map((l) => (
+          <a
+            href={hrefWith(Astro.url, { level: l, page: null })}
+            aria-current={level === l ? 'true' : undefined}
+            class={buttonVariants({ size: 'sm', variant: level === l ? 'secondary' : 'ghost' })}
+          >
+            {l}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1" aria-label="Lọc theo nguồn">
+        {SOURCES.map((s) => (
+          <a
+            href={hrefWith(Astro.url, { source: s.value, page: null })}
+            aria-current={source === s.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: source === s.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+      <nav class="flex flex-wrap gap-1 lg:ml-auto" aria-label="Sắp xếp">
+        {SORTS.map((s) => (
+          <a
+            href={hrefWith(Astro.url, { sort: s.value === 'word' ? null : s.value, page: null })}
+            aria-current={sort === s.value ? 'true' : undefined}
+            class={buttonVariants({
+              size: 'sm',
+              variant: sort === s.value ? 'secondary' : 'ghost',
+            })}
+          >
+            {s.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  </div>
+
+  <AdminWordsTable client:load items={list.items} />
+  <Pagination page={page} total={list.total} limit={LIMIT} />
+</AdminLayout>

@@ -59,12 +59,17 @@ export const onRequest = defineMiddleware(async (context, next) => {
     ? onboardingRedirect(path, url.search, user.needsOnboarding, PUBLIC_PATHS)
     : null
 
+  // Trang quản trị (F18): người không phải admin thấy 404, không lộ là có trang này
+  const isAdminPath = path === '/admin' || path.startsWith('/admin/')
+
   let response: Response
   if (!user && !PUBLIC_PATHS.has(path)) {
     response = redirect(`/login?next=${encodeURIComponent(`${path}${url.search}`)}`)
   } else if (user && GUEST_ONLY_PATHS.has(path)) {
     response = redirect('/dashboard')
-  } else if (onboardingTarget) {
+  } else if (isAdminPath && user?.role !== 'admin') {
+    response = await context.rewrite('/404')
+  } else if (onboardingTarget && !isAdminPath) {
     response = redirect(onboardingTarget)
   } else {
     // Tạo Response mới để chắc chắn sửa được header.

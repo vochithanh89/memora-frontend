@@ -24,8 +24,14 @@ const MESSAGES: Record<string, string> = {
   ai_quota_exceeded: 'Bạn đã dùng hết lượt AI hôm nay. Quay lại vào ngày mai nhé.',
   ai_failed: 'AI chưa trả lời được lúc này. Vui lòng thử lại sau ít phút.',
   premium_required: 'Tính năng này dành cho Memora Premium. Nâng cấp để tiếp tục sử dụng.',
-  free_deck_limit: 'Gói miễn phí chỉ tạo được tối đa 3 bộ từ. Nâng cấp Premium để tạo thêm.',
+  free_deck_limit: 'Gói miễn phí đã đạt giới hạn số bộ từ. Nâng cấp Premium để tạo thêm.',
   payment_unavailable: 'Thanh toán trực tuyến hiện chưa được bật.',
+  account_locked: 'Tài khoản này đã bị khóa. Vui lòng liên hệ quản trị viên.',
+  // Quản trị (F18)
+  forbidden: 'Bạn không có quyền thực hiện thao tác này.',
+  cannot_modify_self: 'Không thể thực hiện thao tác này trên chính tài khoản của bạn.',
+  cannot_modify_owner: 'Không thể thực hiện thao tác này trên tài khoản quản trị mặc định.',
+  confirmation_mismatch: 'Email xác nhận không khớp.',
   // Mã lỗi API gắn vào /login?error=… sau khi đăng nhập Google thất bại
   google_failed: 'Đăng nhập bằng Google không thành công. Vui lòng thử lại.',
   google_unavailable: 'Đăng nhập bằng Google hiện chưa được bật.',

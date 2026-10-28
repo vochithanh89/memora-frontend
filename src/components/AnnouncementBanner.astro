@@ -1,0 +1,31 @@
+---
+import { Info, TriangleAlert } from 'lucide-react'
+import { getPublicSettings } from '@/lib/settings'
+
+// Thông báo cho mọi người dùng do admin bật trong Cấu hình (F18), vd lịch bảo trì.
+interface Props {
+  class?: string
+}
+
+const { class: className } = Astro.props
+const { announcement } = await getPublicSettings()
+const warning = announcement?.tone === 'warning'
+---
+
+{announcement && (
+  <div
+    role="status"
+    class:list={[
+      'flex items-start gap-2 rounded-xl border px-4 py-2.5 text-sm',
+      warning ? 'border-warning/30 bg-warning/10' : 'border-primary/20 bg-primary/5',
+      className,
+    ]}
+  >
+    {warning ? (
+      <TriangleAlert className="text-warning mt-0.5 size-4 shrink-0" />
+    ) : (
+      <Info className="text-primary mt-0.5 size-4 shrink-0" />
+    )}
+    <p class="min-w-0 flex-1 wrap-break-word">{announcement.message}</p>
+  </div>
+)}

@@ -1,0 +1,136 @@
+---
+import BarChart from '@/components/admin/BarChart.astro'
+import StatTile from '@/components/admin/StatTile.astro'
+import { buttonVariants } from '@/components/ui/button'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AdminOverview, AdminTimelineDay } from '@/lib/admin-types'
+import { formatNumber, hrefWith } from '@/lib/admin'
+import { LEVEL_NAMES } from '@/lib/levels'
+import { formatVnd } from '@/lib/plan'
+import { serverApi } from '@/lib/server-fetch'
+
+// Tổng quan hệ thống (F18). Mốc ngày / tháng theo múi giờ của admin.
+const RANGES = [7, 30, 90] as const
+const days = RANGES.find((d) => String(d) === Astro.url.searchParams.get('days')) ?? 30
+
+const [overview, { days: timeline }] = await Promise.all([
+  serverApi<AdminOverview>(Astro, '/v1/admin/overview'),
+  serverApi<{ days: AdminTimelineDay[] }>(Astro, `/v1/admin/overview/timeline?days=${days}`),
+])
+const { users, activeLearners, revenue, aiToday, placement } = overview
+const placementTotal = placement.reduce((n, p) => n + p.count, 0)
+const placementMax = Math.max(1, ...placement.map((p) => p.count))
+const sum = (key: 'signups' | 'revenue') => timeline.reduce((n, d) => n + d[key], 0)
+const series = (key: keyof Omit<AdminTimelineDay, 'date'>) =>
+  timeline.map((d) => ({ date: d.date, value: d[key] }))
+---
+
+<AdminLayout title="Tổng quan" description="Số liệu toàn hệ thống Memora.">
+  <section class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Người dùng và doanh thu">
+    <StatTile
+      label="Người dùng"
+      value={formatNumber(users.total)}
+      hint={`+${formatNumber(users.new7)} trong 7 ngày · ${formatNumber(users.verified)} đã xác thực`}
+    />
+    <StatTile
+      label="Người học hoạt động"
+      value={formatNumber(activeLearners.day)}
+      hint={`24 giờ qua · 7 ngày: ${formatNumber(activeLearners.week)} · 30 ngày: ${formatNumber(activeLearners.month)}`}
+    />
+    <StatTile
+      label="Premium đang hoạt động"
+      value={formatNumber(users.premium)}
+      hint={`${formatNumber(users.trial)} còn thời gian dùng thử`}
+    />
+    <StatTile
+      label="Doanh thu tháng này"
+      value={formatVnd(revenue.thisMonth)}
+      hint={`Tháng trước ${formatVnd(revenue.lastMonth)} · ${formatNumber(revenue.paidThisMonth)} đơn`}
+    />
+  </section>
+
+  <section class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="AI và tài khoản">
+    <StatTile
+      label="Lượt gọi AI hôm nay"
+      value={formatNumber(aiToday.calls)}
+      hint={`${formatNumber(aiToday.cached)} trúng cache · ${formatNumber(aiToday.tokens)} token`}
+    />
+    <StatTile
+      label="Lỗi AI hôm nay"
+      value={formatNumber(aiToday.errors)}
+      hint={
+        aiToday.calls > 0
+          ? `${Math.round((aiToday.errors / aiToday.calls) * 100)}% số lượt gọi`
+          : 'Chưa có lượt gọi'
+      }
+    />
+    <StatTile label="Tổng doanh thu" value={formatVnd(revenue.total)} hint="Từ trước tới nay" />
+    <StatTile
+      label="Tài khoản bị khóa"
+      value={formatNumber(users.locked)}
+      hint={`${formatNumber(users.new30)} người đăng ký trong 30 ngày`}
+    />
+  </section>
+
+  <div class="mt-8 mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-semibold">Theo ngày</h2>
+    <nav class="flex gap-1" aria-label="Khoảng thời gian">
+      {RANGES.map((d) => (
+        <a
+          href={hrefWith(Astro.url, { days: d === 30 ? null : d })}
+          aria-current={d === days ? 'true' : undefined}
+          class={buttonVariants({ size: 'sm', variant: d === days ? 'secondary' : 'ghost' })}
+        >
+          {d} ngày
+        </a>
+      ))}
+    </nav>
+  </div>
+  <div class="grid gap-4 xl:grid-cols-3">
+    <BarChart
+      title="Đăng ký mới"
+      headline={`${formatNumber(sum('signups'))} người`}
+      data={series('signups')}
+    />
+    <BarChart title="Người học có ôn" data={series('activeLearners')} />
+    <BarChart
+      title="Doanh thu"
+      headline={formatVnd(sum('revenue'))}
+      data={series('revenue')}
+      format="vnd"
+    />
+  </div>
+
+  <!-- Trình độ người học theo bài kiểm tra trình độ gần nhất (F14) -->
+  <section class="bg-card mt-6 rounded-xl border p-4 sm:p-5" aria-labelledby="placement-title">
+    <h2 id="placement-title" class="font-semibold">
+      Trình độ theo bài kiểm tra
+    </h2>
+    <p class="text-muted-foreground mb-3 text-sm">
+      Lần kiểm tra gần nhất của {formatNumber(placementTotal)} người
+    </p>
+    {placement.length === 0 ? (
+      <p class="text-muted-foreground text-sm">Chưa có ai làm bài kiểm tra trình độ.</p>
+    ) : (
+      <ul class="grid gap-1.5 sm:max-w-xl">
+        {placement.map((p) => (
+          <li class="flex items-center gap-2 text-sm">
+            <span class="w-32 shrink-0">
+              <span class="font-semibold">{p.level}</span>
+              <span class="text-muted-foreground ml-1 text-xs">{LEVEL_NAMES[p.level]}</span>
+            </span>
+            <span class="bg-muted h-3 flex-1 overflow-hidden rounded-full">
+              <span
+                class="bg-primary block h-full rounded-full"
+                style={`width: ${(p.count / placementMax) * 100}%`}
+              ></span>
+            </span>
+            <span class="text-muted-foreground w-10 text-right tabular-nums">
+              {formatNumber(p.count)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</AdminLayout>

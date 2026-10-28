@@ -1,0 +1,43 @@
+---
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { buttonVariants } from '@/components/ui/button'
+import { hrefWith } from '@/lib/admin'
+
+// Phân trang trên query string (`?page=`) cho các trang quản trị
+interface Props {
+  page: number
+  total: number
+  limit: number
+}
+
+const { page, total, limit } = Astro.props
+const totalPages = Math.max(1, Math.ceil(total / limit))
+const link = (enabled: boolean) =>
+  buttonVariants({
+    size: 'sm',
+    variant: 'outline',
+    className: enabled ? '' : 'pointer-events-none opacity-50',
+  })
+---
+
+{totalPages > 1 && (
+  <nav class="mt-4 flex items-center justify-center gap-2" aria-label="Phân trang">
+    <a
+      href={hrefWith(Astro.url, { page: page - 1 })}
+      aria-disabled={page <= 1}
+      class={link(page > 1)}
+    >
+      <ChevronLeft /> Trước
+    </a>
+    <span class="text-muted-foreground text-sm tabular-nums">
+      Trang {page}/{totalPages}
+    </span>
+    <a
+      href={hrefWith(Astro.url, { page: page + 1 })}
+      aria-disabled={page >= totalPages}
+      class={link(page < totalPages)}
+    >
+      Sau <ChevronRight />
+    </a>
+  </nav>
+)}

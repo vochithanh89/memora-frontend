@@ -17,13 +17,16 @@ import { Spinner } from '@/components/ui/spinner'
 import { api } from '@/lib/api'
 import { notifyError } from '@/lib/errors'
 import { PARTS_OF_SPEECH } from '@/lib/part-of-speech'
-import type { AiCard, AiQuota, Card } from '@/lib/types'
+import type { AiCard, AiQuota, Card, CardFields } from '@/lib/types'
 import { useForm } from '@/lib/use-form'
 import { cardSchema } from '@/lib/validation'
 
 const EMPTY = { word: '', meaning: '', ipa: '', partOfSpeech: '', example: '' }
 
-const toValues = (card: Card | null) =>
+/** Thẻ tối thiểu dialog cần (thẻ của người dùng hoặc thẻ thư viện) */
+type EditableCard = CardFields & { id: string }
+
+const toValues = (card: EditableCard | null) =>
   card
     ? {
         word: card.word,
@@ -34,16 +37,21 @@ const toValues = (card: Card | null) =>
       }
     : EMPTY
 
-type Props = {
+type Props<T extends EditableCard> = {
   deckId: string
   /** Ngôn ngữ phát âm của deck (`en` / `en-GB`): AI dùng để chọn phiên âm Anh-Mỹ / Anh-Anh */
   language: string
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Có thẻ là sửa, `null` là thêm mới */
-  card: Card | null
-  onCreated: (cards: Card[]) => void
-  onUpdated: (card: Card) => void
+  card: T | null
+  onCreated: (cards: T[]) => void
+  onUpdated: (card: T) => void
+  /**
+   * Lưu bằng API khác thay cho API thẻ của người dùng (vd thẻ thư viện ở trang quản trị, F18).
+   * Từ bị trùng thì ném ApiError `card_duplicate`.
+   */
+  saveCard?: (data: CardFields, card: T | null) => Promise<T>
 }
 
 /**
@@ -51,7 +59,7 @@ type Props = {
  * Chế độ thêm giữ dialog mở sau mỗi lần lưu để nhập liên tục
  * (Enter ở ô bất kỳ là lưu); chế độ sửa lưu xong thì đóng.
  */
-export default function CardFormDialog({
+export default function CardFormDialog<T extends EditableCard = Card>({
   deckId,
   language,
   open,
@@ -59,7 +67,8 @@ export default function CardFormDialog({
   card,
   onCreated,
   onUpdated,
-}: Props) {
+  saveCard,
+}: Props<T>) {
   const isEdit = card !== null
   const form = useForm(cardSchema, toValues(card))
   const customPartOfSpeech =
@@ -95,15 +104,30 @@ export default function CardFormDialog({
   }
 
   const onSubmit = form.handleSubmit(async (data) => {
+    if (saveCard) {
+      const saved = await saveCard(data, card)
+      if (isEdit) {
+        onUpdated(saved)
+        toast.success('Đã lưu thay đổi')
+        onOpenChange(false)
+      } else {
+        onCreated([saved])
+        toast.success(`Đã thêm “${data.word}”`)
+        form.reset(EMPTY)
+        document.getElementById('word')?.focus()
+      }
+      return
+    }
+
     if (isEdit) {
-      const res = await api<{ card: Card }>(`/v1/cards/${card.id}`, { method: 'PATCH', body: data })
+      const res = await api<{ card: T }>(`/v1/cards/${card.id}`, { method: 'PATCH', body: data })
       onUpdated(res.card)
       toast.success('Đã lưu thay đổi')
       onOpenChange(false)
       return
     }
 
-    const res = await api<{ created: Card[]; duplicates: string[] }>(`/v1/decks/${deckId}/cards`, {
+    const res = await api<{ created: T[]; duplicates: string[] }>(`/v1/decks/${deckId}/cards`, {
       method: 'POST',
       body: data,
     })

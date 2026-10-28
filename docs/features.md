@@ -1,6 +1,6 @@
 # Memora Frontend — Lộ trình chức năng
 
-Các chức năng F0–F17 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
+Các chức năng F0–F18 được dùng chung mã với repo `memora-api` (`docs/features.md`). File này chỉ ghi phần **Frontend** của từng chức năng.
 Cấu trúc thư mục và các quyết định kỹ thuật xem ở [architecture.md](architecture.md).
 
 **Trạng thái:** tiêu đề có ✅ là chức năng đã làm xong (code, test, tài liệu). Chưa có ✅ là chưa làm hoặc đang làm dở.
@@ -14,7 +14,7 @@ F0 Nền tảng ─► F1 Auth ─► F2 Hồ sơ ─► F3 Deck ─► F4 Card 
 - **F5 lên production ngày 18/10** để người dùng thử bắt đầu học thật, lấy dữ liệu cho mô hình HLR phía API.
 - **Tiến độ cơ bản nằm trong F5** vì "theo dõi tiến độ" là yêu cầu bắt buộc của đề tài; F9 chỉ còn phần biểu đồ nâng cao.
 - **Khi trễ lịch:** ưu tiên phần bắt buộc (F1–F5), sau đó mới tới phần mở rộng (F11, F9). F6 (AI) là phần cắt đầu tiên.
-- **Chốt dùng SM-2 (28/10):** F7–F8 (HLR) không làm. Bổ sung F14 kiểm tra trình độ, F15 phân loại theo lứa tuổi / cấp độ, F16 gói Premium + dùng thử + VNPay, F17 độ khó của từ do AI chấm.
+- **Chốt dùng SM-2 (28/10):** F7–F8 (HLR) không làm. Bổ sung F14 kiểm tra trình độ, F15 phân loại theo lứa tuổi / cấp độ, F16 gói Premium + dùng thử + VNPay, F17 độ khó của từ do AI chấm, F18 hệ thống quản trị.
 
 ---
 
@@ -215,7 +215,7 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
   - Nút thanh toán (`CheckoutButton`: `POST /v1/billing/checkout` rồi `window.location.assign(paymentUrl)` sang VNPay). Đã có Premium thì nút là "Gia hạn thêm 30 ngày".
   - Ghi chú thẻ test khi đang dùng sandbox, và lịch sử thanh toán.
   - Chưa cấu hình VNPay (`paymentEnabled = false`) thì khóa nút.
-- **Landing page:** mục "Bảng giá" (`#bang-gia`, `components/landing/Pricing.astro`), nhãn Premium trên các thẻ tính năng, câu hỏi về giá / thanh toán trong Hỏi đáp. Phần "Khoa học" mô tả SM-2 + độ khó AI (không còn HLR). Hằng số giá / giới hạn dùng chung ở `src/lib/plan.ts`. E2E `e2e/landing.spec.ts`.
+- **Landing page:** mục "Bảng giá" (`#bang-gia`, `components/landing/Pricing.astro`), nhãn Premium trên các thẻ tính năng, câu hỏi về giá / thanh toán trong Hỏi đáp. Phần "Khoa học" mô tả SM-2 + độ khó AI (không còn HLR). Giá / dùng thử / giới hạn lấy từ cấu hình do admin chỉnh (`getPublicSettings()`, F18). E2E `e2e/landing.spec.ts`.
 - **`/billing/return`:** VNPay đưa người dùng quay về đây.
   - SSR gọi `GET /v1/billing/vnpay/return` với nguyên query để API kiểm tra chữ ký và xác nhận đơn.
   - Sau đó cập nhật `Astro.locals.user`, để layout hiện đúng gói ngay trong lần render này.
@@ -233,6 +233,61 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
   - Tooltip ghi rõ là AI ước tính.
 - **Từ vừa thêm:** chưa có nhãn (API chấm nền), nhãn xuất hiện sau khi tải lại trang.
 - **Test:** E2E thấy nhãn độ khó và sắp xếp khó → dễ đúng thứ tự.
+
+## F18 — Hệ thống quản trị (admin) ✅
+
+Chia 3 đợt, chi tiết và các quyết định ở mục F18 trong `docs/features.md` của API. Cả ba đợt đã xong.
+
+### Đợt 1 ✅
+
+- **Truy cập:**
+  - Trang `/admin/*` dùng `AdminLayout`: sidebar riêng trên desktop; trên mobile là thanh trên kèm menu cuộn ngang.
+  - Middleware trả **404** cho người không phải admin (không lộ là có trang này) và không chuyển `/admin` về khảo sát ban đầu.
+  - `user.role === 'admin'` thì app thường có link "Quản trị": trong sidebar, và icon khiên trên thanh trên ở mobile.
+- **`/admin` (Tổng quan):**
+  - 8 ô số liệu: người dùng, người học hoạt động, Premium, doanh thu tháng, lượt / lỗi AI hôm nay, tổng doanh thu, tài khoản bị khóa.
+  - Ba biểu đồ theo ngày (đăng ký, người học, doanh thu), chọn 7 / 30 / 90 ngày.
+- **`/admin/users`:** tìm theo email / tên; lọc theo gói và trạng thái (bị khóa, chưa xác thực, admin); sắp xếp; phân trang. Mọi thứ nằm trên query string.
+- **`/admin/users/[id]`:**
+  - Thông tin, gói, hoạt động, bộ từ, thanh toán, khảo sát, kết quả kiểm tra trình độ, nhật ký quản trị.
+  - Island `AdminUserActions`: mỗi thao tác một dialog (số ngày / phút, lý do, gõ lại email khi xóa), xong thì tải lại phần SSR. Trang của chính mình không có nút khóa / đổi vai trò / xóa.
+- **`/admin/revenue`:**
+  - Khoảng 7 / 30 / 90 / 365 ngày, 4 ô tổng hợp, biểu đồ doanh thu, Premium sắp hết hạn.
+  - Bảng giao dịch: tìm email / mã đơn, lọc ngày và trạng thái, phân trang.
+  - Nút "Xuất CSV" là link thật tới `/api/v1/admin/payments/export` (`data-astro-reload`, không prefetch).
+- **Biểu đồ** `components/admin/BarChart.astro`:
+  - Render ở SSR bằng HTML/CSS, không cần island. Một chuỗi số liệu, một trục.
+  - Theo skill dataviz: cột ≤ 24px bo 4px, khe 2px, lưới mờ.
+  - Tooltip khi hover / focus từng cột, nằm trên đỉnh cột và không vượt khỏi vùng vẽ; có bảng số liệu.
+- **Lỗi mới:** `forbidden`, `account_locked` (cả `/login?error=account_locked` sau đăng nhập Google), `cannot_modify_self`, `cannot_modify_owner`, `confirmation_mismatch`.
+- **Test:** E2E `e2e/admin.spec.ts`:
+  - Người không phải admin nhận 404.
+  - Tổng quan → tìm user → đặt thời gian dùng thử → thấy toast và dòng nhật ký.
+  - Trang của chính admin không có nút khóa.
+  - Doanh thu: lọc giao dịch, tải CSV.
+  - Mobile không tràn ngang.
+  - Đăng nhập admin bằng `login(page, ADMIN)` trong `e2e/helpers.ts`.
+
+### Đợt 2 — Nội dung ✅
+
+- **Menu `AdminLayout`** chia nhóm: (chung) Tổng quan, Người dùng, Doanh thu · **Nội dung**: Thư viện bộ từ, Độ khó từ vựng, Kết quả AI · **Hệ thống**: Cấu hình, Log AI, Trạng thái, Nhật ký quản trị. Mobile: một hàng cuộn ngang.
+- **`/admin/library`:** danh sách cả bộ ẩn (trình độ, số từ, số người thêm, trạng thái), lọc trình độ / trạng thái, sắp xếp theo số người thêm, tìm kiếm. Nút "Tạo bộ từ" (`AdminLibraryDeckForm`: slug tự sinh từ tên, nhóm tuổi, chủ đề quan tâm, giọng, xuất bản; bộ mới mặc định ẩn) rồi mở trang chi tiết.
+- **`/admin/library/[id]`:** thông tin bộ, nút Sửa (cùng form, gồm xuất bản / ẩn) và Xóa (nhắc rằng bản sao của người học vẫn giữ, nên ẩn thay vì xóa nếu chỉ tạm thời). Island `AdminLibraryCards`: tìm, thêm / sửa / xóa từ bằng `CardFormDialog` dùng chung (có "Điền bằng AI") qua prop `saveCard`; mỗi từ có `DifficultyBadge`.
+- **`/admin/words`:** phân bố độ khó 1–10 (cột ngang một màu), danh sách từ hay bị quên (90 ngày, ≥ 5 lượt), bảng từ (`AdminWordsTable`): lọc trình độ / nguồn, sắp xếp, sửa tay độ khó + trình độ, "AI chấm lại" (có thể mất tới ~30 giây; Gemini quá thời gian thì báo chưa chấm được).
+- **`/admin/ai-cache`:** kết quả AI đã lưu, lọc tác vụ, tìm trong nội dung, tóm tắt (từ — nghĩa; tên bộ — số từ), xem JSON, xóa (`AdminConfirmAction`: nút + hộp xác nhận + gọi API + tải lại, dùng lại được cho thao tác xóa khác).
+- **Tổng quan** có thêm phân bố trình độ theo lần kiểm tra gần nhất của mỗi người.
+
+### Đợt 3 — Hệ thống ✅
+
+- **`/admin/settings`** (`AdminSettingsForm`): giá / số ngày Premium, thời gian dùng thử, giới hạn bộ từ miễn phí, bật AI + quota + đơn giá token, banner thông báo. Chỉ gửi giá trị đã đổi; lỗi từng ô hiện theo `fields`. Trang này xóa cache cấu hình công khai của frontend mỗi lần render.
+- **Cấu hình công khai thay cho hằng số:** `getPublicSettings()` (`src/lib/settings.ts`, gọi `GET /v1/settings/public` từ server, cache 60 giây, lỗi thì dùng mặc định). Landing (Hero, Bảng giá, Hỏi đáp, CTA), `PremiumGate`, trang Hồ sơ, trang Bộ từ dùng giá trị này; `priceLabel()` (`lib/plan.ts`) định dạng "99.000đ / 30 ngày". Các hằng số `PREMIUM_PRICE_LABEL`, `FREE_DECK_LIMIT`, `TRIAL_MINUTES` đã bỏ.
+- **Banner thông báo** (`AnnouncementBanner.astro`): đầu `main` của `AppLayout` và dưới header của landing; xanh (thông tin) hoặc cam (cảnh báo).
+- **`/admin/ai-logs`:** bảng tổng hợp theo tác vụ (24 giờ / 7 / 30 ngày: lượt gọi, có sẵn, lỗi, token, độ trễ trung bình, chi phí ước tính nếu đã đặt đơn giá) và log từng lượt (lọc tác vụ / kết quả, lỗi hiện nguyên văn, link tới người dùng).
+- **`/admin/system`:** DB, biến bắt buộc, Gemini / Resend / Google / VNPay (đã cấu hình hay chưa, sandbox), URL frontend, admin mặc định, số dòng ước tính các bảng.
+- **`/admin/audit`:** toàn bộ nhật ký, lọc theo loại đối tượng, link tới đối tượng (user, bộ thư viện, từ, cấu hình), hiện dữ liệu trước / sau.
+- **Test:**
+  - Unit `test/plan.test.ts`: `priceLabel`.
+  - E2E `e2e/admin-content.spec.ts`: tạo bộ ẩn → thêm từ → xuất bản → người học tìm thấy → xóa; đổi giá thì landing hiện giá mới (rồi khôi phục); bật banner thì dashboard hiện (rồi tắt), có dòng "Đổi cấu hình" trong nhật ký; sửa tay độ khó rồi AI chấm lại (Gemini thật, chấp nhận cả trường hợp quá thời gian); các trang hệ thống hiển thị.
 
 ## F10 — Hoàn thiện
 

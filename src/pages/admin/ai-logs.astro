@@ -1,0 +1,208 @@
+---
+import Pagination from '@/components/admin/Pagination.astro'
+import { buttonVariants } from '@/components/ui/button'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { AiLog, AiSummary, AiTask, Paged } from '@/lib/admin-types'
+import { AI_TASK_LABELS, formatDateTime, formatNumber, hrefWith } from '@/lib/admin'
+import { serverApi } from '@/lib/server-fetch'
+
+// Log AI (F18, đợt 3): tổng hợp theo tác vụ (token, độ trễ, chi phí ước tính) và từng lượt gọi.
+const admin = Astro.locals.user!
+const params = Astro.url.searchParams
+const RANGES = [1, 7, 30] as const
+const days = RANGES.find((d) => String(d) === params.get('days')) ?? 7
+const TASKS: (AiTask | null)[] = [null, 'autofill', 'text_to_deck', 'difficulty']
+const task = TASKS.find((t) => t === params.get('task')) ?? null
+const STATUSES = [
+  { value: null, label: 'Mọi kết quả' },
+  { value: 'success', label: 'Thành công' },
+  { value: 'cached', label: 'Có sẵn' },
+  { value: 'error', label: 'Lỗi' },
+] as const
+const status = STATUSES.find((s) => s.value === params.get('status'))?.value ?? null
+const page = Math.max(1, Number(params.get('page')) || 1)
+const LIMIT = 30
+
+const query = new URLSearchParams({ page: String(page), limit: String(LIMIT) })
+if (task) query.set('task', task)
+if (status) query.set('status', status)
+const [summary, logs] = await Promise.all([
+  serverApi<AiSummary>(Astro, `/v1/admin/ai-logs/summary?days=${days}`),
+  serverApi<Paged<AiLog>>(Astro, `/v1/admin/ai-logs?${query}`),
+])
+const usd = (v: number | null) =>
+  v === null ? '—' : `$${v.toLocaleString('en-US', { maximumFractionDigits: v < 1 ? 4 : 2 })}`
+const STATUS_BADGE = {
+  success: 'bg-success/15 text-success',
+  cached: 'bg-primary/10 text-primary',
+  error: 'bg-destructive/10 text-destructive',
+}
+const STATUS_LABEL = { success: 'Thành công', cached: 'Có sẵn', error: 'Lỗi' }
+---
+
+<AdminLayout title="Log AI" description="Lượt gọi Gemini, token và chi phí ước tính.">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="font-semibold">Tổng hợp</h2>
+    <nav class="flex gap-1" aria-label="Khoảng thời gian">
+      {RANGES.map((d) => (
+        <a
+          href={hrefWith(Astro.url, { days: d === 7 ? null : d })}
+          aria-current={d === days ? 'true' : undefined}
+          class={buttonVariants({ size: 'sm', variant: d === days ? 'secondary' : 'ghost' })}
+        >
+          {d === 1 ? '24 giờ' : `${d} ngày`}
+        </a>
+      ))}
+    </nav>
+  </div>
+  <div class="bg-card mb-2 overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="text-muted-foreground border-b text-left">
+        <tr>
+          <th class="px-4 py-2.5 font-medium">Tác vụ</th>
+          <th class="px-4 py-2.5 text-right font-medium">Lượt gọi</th>
+          <th class="px-4 py-2.5 text-right font-medium">Có sẵn</th>
+          <th class="px-4 py-2.5 text-right font-medium">Lỗi</th>
+          <th class="px-4 py-2.5 text-right font-medium">Token vào / ra</th>
+          <th class="px-4 py-2.5 text-right font-medium">Độ trễ TB</th>
+          <th class="px-4 py-2.5 text-right font-medium">Chi phí ước tính</th>
+        </tr>
+      </thead>
+      <tbody>
+        {summary.tasks.map((t) => (
+          <tr class="border-b">
+            <td class="px-4 py-2.5 font-medium">{AI_TASK_LABELS[t.task]}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums">{formatNumber(t.calls)}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums">{formatNumber(t.cached)}</td>
+            <td
+              class:list={[
+                'px-4 py-2.5 text-right tabular-nums',
+                t.errors > 0 && 'text-destructive',
+              ]}
+            >
+              {formatNumber(t.errors)}
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
+              {formatNumber(t.tokensIn)} / {formatNumber(t.tokensOut)}
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums">
+              {t.avgLatencyMs === null ? '—' : `${(t.avgLatencyMs / 1000).toFixed(1)}s`}
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums">{usd(t.costUsd)}</td>
+          </tr>
+        ))}
+        <tr class="font-semibold">
+          <td class="px-4 py-2.5">Tổng</td>
+          <td class="px-4 py-2.5 text-right tabular-nums">{formatNumber(summary.total.calls)}</td>
+          <td class="px-4 py-2.5"></td>
+          <td class="px-4 py-2.5 text-right tabular-nums">{formatNumber(summary.total.errors)}</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
+            {formatNumber(summary.total.tokensIn)} / {formatNumber(summary.total.tokensOut)}
+          </td>
+          <td class="px-4 py-2.5"></td>
+          <td class="px-4 py-2.5 text-right tabular-nums">{usd(summary.total.costUsd)}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="text-muted-foreground mb-8 text-xs">
+    {summary.total.costUsd === null ? (
+      <>
+        Chưa đặt đơn giá token nên chưa tính chi phí. Đặt ở trang{' '}
+        <a href="/admin/settings" class="text-primary hover:underline">
+          Cấu hình
+        </a>
+        .
+      </>
+    ) : (
+      `Đơn giá: $${summary.pricing.inputPerMillion} / $${summary.pricing.outputPerMillion} cho 1 triệu token vào / ra.`
+    )}
+  </p>
+
+  <h2 class="mb-3 font-semibold">Từng lượt gọi</h2>
+  <div class="mb-3 flex flex-wrap gap-x-4 gap-y-2">
+    <nav class="flex flex-wrap gap-1" aria-label="Lọc theo tác vụ">
+      {TASKS.map((t) => (
+        <a
+          href={hrefWith(Astro.url, { task: t, page: null })}
+          aria-current={task === t ? 'true' : undefined}
+          class={buttonVariants({ size: 'sm', variant: task === t ? 'secondary' : 'ghost' })}
+        >
+          {t ? AI_TASK_LABELS[t] : 'Mọi tác vụ'}
+        </a>
+      ))}
+    </nav>
+    <nav class="flex flex-wrap gap-1" aria-label="Lọc theo kết quả">
+      {STATUSES.map((s) => (
+        <a
+          href={hrefWith(Astro.url, { status: s.value, page: null })}
+          aria-current={status === s.value ? 'true' : undefined}
+          class={buttonVariants({
+            size: 'sm',
+            variant: status === s.value ? 'secondary' : 'ghost',
+          })}
+        >
+          {s.label}
+        </a>
+      ))}
+    </nav>
+  </div>
+  <div class="bg-card overflow-x-auto rounded-xl border">
+    <table class="w-full text-sm">
+      <thead class="text-muted-foreground border-b text-left">
+        <tr>
+          <th class="px-4 py-2.5 font-medium">Thời gian</th>
+          <th class="px-4 py-2.5 font-medium">Tác vụ</th>
+          <th class="px-4 py-2.5 font-medium">Kết quả</th>
+          <th class="hidden px-4 py-2.5 font-medium md:table-cell">Người dùng</th>
+          <th class="px-4 py-2.5 text-right font-medium">Token</th>
+          <th class="px-4 py-2.5 text-right font-medium">Độ trễ</th>
+        </tr>
+      </thead>
+      <tbody>
+        {logs.items.map((log) => (
+          <tr class="border-b align-top last:border-0">
+            <td class="text-muted-foreground px-4 py-2.5 whitespace-nowrap">
+              {formatDateTime(log.createdAt, admin.timezone)}
+            </td>
+            <td class="px-4 py-2.5 whitespace-nowrap">{AI_TASK_LABELS[log.task]}</td>
+            <td class="px-4 py-2.5">
+              <span
+                class:list={[
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  STATUS_BADGE[log.status],
+                ]}
+              >
+                {STATUS_LABEL[log.status]}
+              </span>
+              {log.error && (
+                <p class="text-destructive mt-1 max-w-80 text-xs wrap-break-word">{log.error}</p>
+              )}
+            </td>
+            <td class="hidden max-w-56 px-4 py-2.5 md:table-cell">
+              <a href={`/admin/users/${log.userId}`} class="hover:text-primary block truncate">
+                {log.userEmail}
+              </a>
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap tabular-nums">
+              {log.tokensIn === null
+                ? '—'
+                : `${formatNumber(log.tokensIn)} / ${formatNumber(log.tokensOut ?? 0)}`}
+            </td>
+            <td class="px-4 py-2.5 text-right tabular-nums">
+              {log.latencyMs === null ? '—' : `${(log.latencyMs / 1000).toFixed(1)}s`}
+            </td>
+          </tr>
+        ))}
+        {logs.items.length === 0 && (
+          <tr>
+            <td colspan="6" class="text-muted-foreground px-4 py-10 text-center">
+              Chưa có lượt gọi nào.
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+  <Pagination page={page} total={logs.total} limit={LIMIT} />
+</AdminLayout>

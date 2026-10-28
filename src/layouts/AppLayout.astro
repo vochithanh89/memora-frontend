@@ -6,8 +6,10 @@ import {
   LayoutDashboard,
   Library,
   Repeat,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react'
+import AnnouncementBanner from '@/components/AnnouncementBanner.astro'
 import LogoutButton from '@/islands/LogoutButton'
 import TrialBanner from '@/islands/TrialBanner'
 import { planState } from '@/lib/plan'
@@ -58,14 +60,25 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
         <img src="/logo.png" alt="" class="size-7" />
         Memora
       </a>
-      {plan !== 'premium' && (
-        <a
-          href="/pricing"
-          class="bg-highlight/20 text-warning ml-auto flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
-        >
-          <Crown className="size-3.5" /> Premium
-        </a>
-      )}
+      <div class="ml-auto flex items-center gap-1">
+        {user.role === 'admin' && (
+          <a
+            href="/admin"
+            aria-label="Quản trị"
+            class="text-muted-foreground hover:text-foreground grid size-8 place-items-center rounded-full"
+          >
+            <ShieldCheck className="size-5" />
+          </a>
+        )}
+        {plan !== 'premium' && (
+          <a
+            href="/pricing"
+            class="bg-highlight/20 text-warning flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold"
+          >
+            <Crown className="size-3.5" /> Premium
+          </a>
+        )}
+      </div>
     </header>
 
     <!-- Desktop: sidebar đứng yên khi chuyển trang, chỉ phần nội dung có hiệu ứng -->
@@ -98,6 +111,14 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
           </a>
         ))}
       </nav>
+      {user.role === 'admin' && (
+        <a
+          href="/admin"
+          class="hover:bg-sidebar-accent mx-2 mb-2 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium"
+        >
+          <ShieldCheck className="text-primary size-4" /> Quản trị
+        </a>
+      )}
       {plan !== 'premium' && (
         <a
           href="/pricing"
@@ -149,6 +170,7 @@ const isActive = (href: string) => path === href || path.startsWith(`${href}/`)
     </nav>
 
     <main class="min-w-0 flex-1 p-4 pb-24 md:p-8">
+      <AnnouncementBanner class="mb-4" />
       {plan === 'trial' && <TrialBanner client:load initialSeconds={user.trialSecondsLeft} />}
       {back && (
         <a

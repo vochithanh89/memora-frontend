@@ -7,7 +7,7 @@ Stack: Astro 7 (SSR, `output: 'server'`) · `@astrojs/cloudflare` trên Cloudfla
 ## Tài liệu
 
 - [docs/architecture.md](docs/architecture.md) — quyết định kỹ thuật, cấu trúc thư mục.
-- [docs/features.md](docs/features.md) — chức năng F0–F17 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
+- [docs/features.md](docs/features.md) — chức năng F0–F18 (phần frontend), tiêu chí hoàn thành, lịch theo tuần.
 - [docs/deploy.md](docs/deploy.md) — CI/CD và phát hành.
 - `docs/logo.png` — logo gốc, bản đang dùng nằm ở `public/logo.png`.
 - Tài liệu Astro: https://docs.astro.build (routing, middleware, framework components, styling).
@@ -131,10 +131,19 @@ Deploy:
 - **Trắc nghiệm (F11):** `QuizSession` gửi mỗi câu qua `POST /reviews` với `source: 'quiz'`; `responseMs` đo từ lúc hiện câu hỏi.
 - **Premium (F16):**
   - Tính năng Premium (AI, trắc nghiệm, thêm bộ thư viện, biểu đồ) kiểm tra ở SSR bằng `hasPremiumAccess(user)`: không đủ quyền thì render `PremiumGate.astro` thay cho nội dung. Gói hiện tại dùng `planState()` và các hàm định dạng trong `src/lib/plan.ts`.
+  - Giá, số ngày, thời gian dùng thử, giới hạn bộ từ, quota AI là cấu hình do admin chỉnh (F18): ở server đọc bằng `getPublicSettings()` (`src/lib/settings.ts`, cache 60 giây), **không viết cứng** con số trong giao diện hay thông báo lỗi. Hiển thị giá dùng `priceLabel(settings)`.
   - API vẫn là nơi quyết định (402 `premium_required` / `free_deck_limit`), vì dùng thử có thể hết giữa chừng; phía client chỉ cần `notifyError()`.
   - Dùng thử: `TrialBanner` trong `AppLayout` gửi heartbeat 30 giây / lần khi tab đang hiện. Không thêm chỗ tính giờ khác.
   - Thanh toán là điều hướng thật sang VNPay (`window.location.assign`), quay về `/billing/return`. Trang đó cập nhật `Astro.locals.user` sau khi API xác nhận đơn.
 - **Độ khó của từ (F17):** nhãn trình độ + độ khó dùng `DifficultyBadge`; thẻ chưa được AI chấm (`difficulty = null`) thì không hiện gì.
+- **Quản trị (F18):**
+  - Trang trong `src/pages/admin/` dùng `AdminLayout` (không dùng `AppLayout`). Middleware đã chặn người không phải admin (404); không kiểm tra quyền lại trong trang, nhưng mọi dữ liệu đều lấy qua API `/v1/admin/*` (API mới là nơi quyết định).
+  - Kiểu dữ liệu ở `src/lib/admin-types.ts`; nhãn / màu (gói, trạng thái giao dịch, tên thao tác trong nhật ký) và `hrefWith()` ở `src/lib/admin.ts`. Thêm thao tác admin mới thì thêm nhãn vào `AUDIT_ACTIONS`.
+  - Trang quản trị chủ yếu SSR; lọc / phân trang trên query string. Thao tác ghi dữ liệu đặt trong island (`AdminUserActions`), xong thì `navigate(location.pathname, { history: 'replace' })`.
+  - Biểu đồ một chuỗi theo ngày dùng `components/admin/BarChart.astro`, ô số liệu dùng `StatTile.astro`, phân trang dùng `Pagination.astro`. Mỗi chỉ số một biểu đồ, không gộp hai trục.
+  - Thao tác "bấm → xác nhận → gọi API → tải lại" dùng island `AdminConfirmAction`. Thêm / sửa thẻ (cả thẻ thư viện) dùng lại `CardFormDialog` với prop `saveCard`.
+  - Thêm trang quản trị thì thêm mục vào `groups` trong `AdminLayout` (sidebar và menu mobile dùng chung).
+  - Đăng nhập admin khi dev / E2E: `ct03dev@gmail.com` hoặc `ctchannel89@gmail.com` / `admin1234` (db:seed); trong E2E dùng `login(page, ADMIN)`.
 - **Biểu đồ (F9):** `ProgressCharts` vẽ bằng SVG thuần theo skill dataviz (cột ≤ 24px bo 4px ở đầu, khe 2px, đường 2px, lưới 1px nét liền, tooltip + bảng số liệu). Đổi màu biểu đồ thì chạy lại script kiểm tra màu của skill. Khả năng nhớ hiển thị bằng `RecallMeter`.
 - **Cảm ứng:** gợi ý phím tắt (`Kbd`, "bấm Space"…) chỉ hiện với `pointer-fine:`; màn hình cảm ứng dùng `pointer-coarse:` để hiện lời hướng dẫn chạm / vuốt.
 - **Màn học:**

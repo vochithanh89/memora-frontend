@@ -18,8 +18,10 @@ export type User = {
   /** Gói Premium còn hạn (F16) */
   isPremium: boolean
   premiumUntil: string | null
-  /** Số giây dùng thử Premium còn lại (tối đa 600) */
+  /** Số giây dùng thử Premium còn lại (thường tối đa 600; admin có thể cấp thêm) */
   trialSecondsLeft: number
+  /** 'admin': thấy trang quản trị /admin (F18) */
+  role: 'user' | 'admin'
   createdAt: string
 }
 

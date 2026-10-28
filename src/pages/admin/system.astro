@@ -1,0 +1,106 @@
+---
+import { CircleAlert, CircleCheck, CircleMinus } from 'lucide-react'
+import AdminLayout from '@/layouts/AdminLayout.astro'
+import type { SystemStatus } from '@/lib/admin-types'
+import { formatNumber } from '@/lib/admin'
+import { serverApi } from '@/lib/server-fetch'
+
+// Trạng thái hệ thống (F18, đợt 3). API chỉ trả cờ "đã cấu hình" và tên biến thiếu, không trả secret.
+const status = await serverApi<SystemStatus>(Astro, '/v1/admin/system')
+const { database, config, integrations } = status
+
+const checks = [
+  {
+    label: 'Cơ sở dữ liệu',
+    state: database.ok ? 'ok' : 'error',
+    detail: database.ok
+      ? `${database.version ?? 'PostgreSQL'} · ${database.latencyMs} ms`
+      : (database.error ?? 'Không kết nối được'),
+  },
+  {
+    label: 'Biến cấu hình bắt buộc',
+    state: config.missing.length === 0 ? 'ok' : 'error',
+    detail: config.missing.length === 0 ? 'Đủ' : `Thiếu: ${config.missing.join(', ')}`,
+  },
+  {
+    label: 'Gemini (AI)',
+    state: integrations.gemini.configured ? 'ok' : 'off',
+    detail: integrations.gemini.configured
+      ? `Model ${integrations.gemini.model}`
+      : 'Chưa có LLM_API_KEY: các tính năng AI báo "chưa được bật"',
+  },
+  {
+    label: 'Resend (email)',
+    state: integrations.resend.configured ? 'ok' : 'off',
+    detail: integrations.resend.configured
+      ? `Gửi từ ${integrations.resend.from ?? '—'}`
+      : 'Chưa có RESEND_API_KEY: email chỉ được in ra log',
+  },
+  {
+    label: 'Đăng nhập Google',
+    state: integrations.google.configured ? 'ok' : 'off',
+    detail: integrations.google.configured
+      ? 'Đã cấu hình'
+      : 'Chưa cấu hình: nút Google báo "chưa được bật"',
+  },
+  {
+    label: 'VNPay',
+    state: integrations.vnpay.configured ? 'ok' : 'off',
+    detail: integrations.vnpay.configured
+      ? integrations.vnpay.sandbox
+        ? 'Đang dùng môi trường sandbox (không trừ tiền thật)'
+        : 'Thanh toán thật'
+      : 'Chưa có TMN code / hash secret: nút thanh toán bị khóa',
+  },
+] as const
+
+const ICON = { ok: CircleCheck, off: CircleMinus, error: CircleAlert }
+const ICON_CLASS = { ok: 'text-success', off: 'text-muted-foreground', error: 'text-destructive' }
+---
+
+<AdminLayout title="Trạng thái hệ thống" description={`Môi trường: ${status.env}`}>
+  <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <ul class="bg-card divide-y rounded-xl border">
+      {checks.map((c) => {
+        const Icon = ICON[c.state]
+        return (
+          <li class="flex items-start gap-3 px-4 py-3">
+            <Icon className={`mt-0.5 size-5 shrink-0 ${ICON_CLASS[c.state]}`} />
+            <div class="min-w-0">
+              <p class="font-medium">{c.label}</p>
+              <p class="text-muted-foreground text-sm wrap-break-word">{c.detail}</p>
+            </div>
+          </li>
+        )
+      })}
+      <li class="text-muted-foreground grid gap-1 px-4 py-3 text-sm">
+        <p>
+          URL frontend: <span class="text-foreground">{status.appUrl ?? '—'}</span>
+        </p>
+        <p>
+          Admin mặc định:{' '}
+          <span class="text-foreground">
+            {status.adminEmails.length > 0 ? status.adminEmails.join(', ') : '—'}
+          </span>
+        </p>
+      </li>
+    </ul>
+
+    <section class="bg-card rounded-xl border p-4">
+      <h2 class="font-semibold">Dữ liệu</h2>
+      <p class="text-muted-foreground mb-2 text-xs">
+        Số dòng ước tính (cập nhật sau mỗi lần Postgres phân tích bảng)
+      </p>
+      <table class="w-full text-sm">
+        <tbody>
+          {status.tables.map((t) => (
+            <tr class="border-b last:border-0">
+              <td class="py-1.5 font-mono text-xs">{t.table}</td>
+              <td class="py-1.5 text-right tabular-nums">{formatNumber(t.rows)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</AdminLayout>

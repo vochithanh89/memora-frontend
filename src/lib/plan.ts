@@ -1,13 +1,12 @@
+import type { PublicSettings } from './settings'
 import type { User } from './types'
 
-// Gói Premium (F16). Giá và giới hạn thật lấy từ `GET /v1/billing/plan`; hằng số ở đây chỉ để
-// hiển thị ở chỗ không gọi API (banner, trang khóa tính năng).
+// Gói Premium (F16). Giá, số ngày, thời gian dùng thử, giới hạn bộ từ là cấu hình do admin chỉnh
+// (F18): lấy bằng `getPublicSettings()` (src/lib/settings.ts), không viết cứng.
 
-export const PREMIUM_PRICE_LABEL = '99.000đ/tháng'
-/** Số bộ từ tối đa của gói miễn phí (khớp `FREE_DECK_LIMIT` của API) */
-export const FREE_DECK_LIMIT = 3
-/** Thời gian dùng thử Premium của tài khoản mới, tính theo thời gian sử dụng */
-export const TRIAL_MINUTES = 10
+/** "99.000đ / 30 ngày" */
+export const priceLabel = (s: Pick<PublicSettings, 'premiumPriceVnd' | 'premiumDays'>) =>
+  `${formatVnd(s.premiumPriceVnd)} / ${s.premiumDays} ngày`
 
 /** Tính năng chỉ có ở Premium (thứ tự hiển thị trên trang Nâng cấp) */
 export const PREMIUM_FEATURES = [
@@ -15,7 +14,7 @@ export const PREMIUM_FEATURES = [
   { title: 'Trắc nghiệm', hint: 'Kiểm tra 4 đáp án, kết quả cập nhật vào lịch ôn' },
   { title: 'Thư viện bộ từ mẫu', hint: 'Thêm các bộ từ A1–C2 có sẵn để học ngay' },
   { title: 'Biểu đồ tiến độ', hint: 'Lượt ôn theo ngày và đường cong quên' },
-  { title: 'Không giới hạn bộ từ', hint: 'Gói miễn phí tạo tối đa 3 bộ' },
+  { title: 'Không giới hạn bộ từ', hint: 'Gói miễn phí giới hạn số bộ từ tự tạo' },
 ] as const
 
 export const formatVnd = (amount: number) => `${amount.toLocaleString('vi-VN')}đ`

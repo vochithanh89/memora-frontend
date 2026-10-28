@@ -1,15 +1,18 @@
 ---
 import { ArrowRight, Check, Crown, Minus } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
-import { FREE_DECK_LIMIT, PREMIUM_FEATURES, TRIAL_MINUTES } from '@/lib/plan'
+import { formatVnd, PREMIUM_FEATURES } from '@/lib/plan'
+import { getPublicSettings } from '@/lib/settings'
 
-// Bảng giá (F16). Giá thật và nút thanh toán ở trang /pricing (cần đăng nhập).
+// Bảng giá (F16). Giá / dùng thử / giới hạn là cấu hình do admin chỉnh (F18). Nút thanh toán ở
+// trang /pricing (cần đăng nhập).
 const user = Astro.locals.user
+const { premiumPriceVnd, premiumDays, trialMinutes, freeDeckLimit } = await getPublicSettings()
 
 const freeFeatures = [
   'Học và ôn flashcard không giới hạn',
   'Lịch ôn SM-2 theo độ khó từng từ',
-  `Tự tạo tối đa ${FREE_DECK_LIMIT} bộ từ, nhập từ file CSV`,
+  `Tự tạo tối đa ${freeDeckLimit} bộ từ, nhập từ file CSV`,
   'Kiểm tra trình độ, thống kê tổng quan',
 ]
 ---
@@ -22,7 +25,7 @@ const freeFeatures = [
         Học miễn phí, nâng cấp khi cần
       </h2>
       <p class="text-muted-foreground mt-4 text-lg text-pretty">
-        Tài khoản mới được dùng thử mọi tính năng Premium trong {TRIAL_MINUTES} phút sử dụng.
+        Tài khoản mới được dùng thử mọi tính năng Premium trong {trialMinutes} phút sử dụng.
       </p>
     </div>
 
@@ -54,15 +57,15 @@ const freeFeatures = [
 
       <div class="bg-card ring-primary relative grid gap-6 rounded-2xl border p-6 ring-2 sm:p-8">
         <span class="bg-primary text-primary-foreground absolute -top-3 left-6 rounded-full px-3 py-0.5 text-xs font-semibold">
-          Dùng thử {TRIAL_MINUTES} phút
+          Dùng thử {trialMinutes} phút
         </span>
         <div>
           <h3 class="flex items-center gap-2 text-lg font-semibold">
             <Crown className="text-warning size-5" /> Premium
           </h3>
           <p class="mt-2 text-4xl font-bold tracking-tight">
-            99.000đ
-            <span class="text-muted-foreground text-base font-normal">/ 30 ngày</span>
+            {formatVnd(premiumPriceVnd)}
+            <span class="text-muted-foreground text-base font-normal">/ {premiumDays} ngày</span>
           </p>
         </div>
         <ul class="grid gap-3 text-sm">

@@ -21,7 +21,8 @@ import VoiceSettings from '@/islands/VoiceSettings'
 import AppLayout from '@/layouts/AppLayout.astro'
 import { LEVEL_BADGE, LEVEL_NAMES } from '@/lib/levels'
 import { AGE_GROUP_LABELS, INTERESTS, LEARNING_GOALS } from '@/lib/onboarding'
-import { formatCountdown, formatDate, planState, PREMIUM_PRICE_LABEL } from '@/lib/plan'
+import { formatCountdown, formatDate, planState, priceLabel } from '@/lib/plan'
+import { getPublicSettings } from '@/lib/settings'
 import { serverApi } from '@/lib/server-fetch'
 import type { LearnerProfile, Overview } from '@/lib/types'
 
@@ -33,6 +34,7 @@ const [{ profile }, stats] = await Promise.all([
 const survey = profile?.completedAt ? profile : null
 const label = (map: Record<string, string>, code: string) => map[code] ?? code
 const plan = planState(user)
+const settings = await getPublicSettings()
 
 const initials = user.name
   .split(/\s+/)
@@ -154,7 +156,8 @@ const quickStats = [
                 `Premium đến hết ngày ${formatDate(user.premiumUntil!, user.timezone)}.`}
               {plan === 'trial' &&
                 `Đang dùng thử Premium, còn ${formatCountdown(user.trialSecondsLeft)} sử dụng.`}
-              {plan === 'free' && 'Miễn phí: học và ôn flashcard, tối đa 3 bộ từ.'}
+              {plan === 'free' &&
+                `Miễn phí: học và ôn flashcard, tối đa ${settings.freeDeckLimit} bộ từ.`}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -167,7 +170,7 @@ const quickStats = [
             >
               {plan === 'premium'
                 ? 'Gia hạn / lịch sử thanh toán'
-                : `Nâng cấp · ${PREMIUM_PRICE_LABEL}`}
+                : `Nâng cấp · ${priceLabel(settings)}`}
             </a>
           </CardContent>
         </Card>

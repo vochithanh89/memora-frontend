@@ -1,15 +1,19 @@
 ---
 import { ChevronDown } from 'lucide-react'
-import { FREE_DECK_LIMIT, TRIAL_MINUTES } from '@/lib/plan'
+import { priceLabel } from '@/lib/plan'
+import { getPublicSettings } from '@/lib/settings'
+
+// Giá / giới hạn lấy từ cấu hình do admin chỉnh (F18)
+const settings = await getPublicSettings()
 
 const faqs = [
   {
     q: 'Memora có miễn phí không?',
-    a: `Có. Bạn học và ôn flashcard không giới hạn, tự tạo tối đa ${FREE_DECK_LIMIT} bộ từ. Tài khoản mới được dùng thử Premium trong ${TRIAL_MINUTES} phút sử dụng. Premium (99.000đ / 30 ngày) mở thêm AI soạn thẻ, trắc nghiệm, thư viện bộ từ có sẵn, biểu đồ tiến độ và không giới hạn số bộ từ.`,
+    a: `Có. Bạn học và ôn flashcard không giới hạn, tự tạo tối đa ${settings.freeDeckLimit} bộ từ. Tài khoản mới được dùng thử Premium trong ${settings.trialMinutes} phút sử dụng. Premium (${priceLabel(settings)}) mở thêm AI soạn thẻ, trắc nghiệm, thư viện bộ từ có sẵn, biểu đồ tiến độ và không giới hạn số bộ từ.`,
   },
   {
     q: 'Thanh toán Premium như thế nào?',
-    a: 'Thanh toán một lần qua cổng VNPay. Mỗi lần thanh toán được 30 ngày Premium; còn hạn mà gia hạn thì cộng nối tiếp. Không tự động trừ tiền khi hết hạn: bạn quay về gói miễn phí và vẫn giữ nguyên các bộ từ, tiến độ học.',
+    a: `Thanh toán một lần qua cổng VNPay. Mỗi lần thanh toán được ${settings.premiumDays} ngày Premium; còn hạn mà gia hạn thì cộng nối tiếp. Không tự động trừ tiền khi hết hạn: bạn quay về gói miễn phí và vẫn giữ nguyên các bộ từ, tiến độ học.`,
   },
   {
     q: 'Tôi không biết trình độ của mình thì sao?',
@@ -21,7 +25,7 @@ const faqs = [
   },
   {
     q: 'AI tạo nội dung có chính xác không?',
-    a: 'AI thường cho kết quả tốt với từ vựng phổ biến, nhưng không phải lúc nào cũng đúng. Vì vậy mọi nội dung AI điền đều hiện ra để bạn xem và sửa trước khi lưu. Mỗi ngày có 50 lượt dùng AI.',
+    a: `AI thường cho kết quả tốt với từ vựng phổ biến, nhưng không phải lúc nào cũng đúng. Vì vậy mọi nội dung AI điền đều hiện ra để bạn xem và sửa trước khi lưu. Mỗi ngày có ${settings.aiDailyLimit} lượt dùng AI.`,
   },
   {
     q: 'Tôi đã có danh sách từ sẵn thì sao?',
