@@ -213,7 +213,7 @@ Các ô số liệu cơ bản đã làm ở F5. F9 thêm:
   - Trạng thái gói hiện tại.
   - So sánh Miễn phí / Premium (`PREMIUM_FEATURES`).
   - Nút thanh toán (`CheckoutButton`: `POST /v1/billing/checkout` rồi `window.location.assign(paymentUrl)` sang VNPay). Đã có Premium thì nút là "Gia hạn thêm 30 ngày".
-  - Ghi chú thẻ test khi đang dùng sandbox, và lịch sử thanh toán.
+  - Lịch sử thanh toán. Không hiện ghi chú sandbox / thẻ test cho người dùng (xem trạng thái sandbox ở `/admin/system`; thẻ test ở `docs/deploy.md` của API).
   - Chưa cấu hình VNPay (`paymentEnabled = false`) thì khóa nút.
 - **Landing page:** mục "Bảng giá" (`#bang-gia`, `components/landing/Pricing.astro`), nhãn Premium trên các thẻ tính năng, câu hỏi về giá / thanh toán trong Hỏi đáp. Phần "Khoa học" mô tả SM-2 + độ khó AI (không còn HLR). Giá / dùng thử / giới hạn lấy từ cấu hình do admin chỉnh (`getPublicSettings()`, F18). E2E `e2e/landing.spec.ts`.
 - **`/billing/return`:** VNPay đưa người dùng quay về đây.

@@ -1,5 +1,5 @@
 ---
-import { Check, Crown, FlaskConical, Minus, Timer } from 'lucide-react'
+import { Check, Crown, Minus, Timer } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import CheckoutButton from '@/islands/CheckoutButton'
 import AppLayout from '@/layouts/AppLayout.astro'
@@ -9,10 +9,7 @@ import type { Plan } from '@/lib/types'
 
 // Gói Premium và thanh toán qua VNPay (F16)
 const user = Astro.locals.user!
-const plan = await serverApi<Plan & { paymentEnabled: boolean; sandbox: boolean }>(
-  Astro,
-  '/v1/billing/plan',
-)
+const plan = await serverApi<Plan & { paymentEnabled: boolean }>(Astro, '/v1/billing/plan')
 const state = planState(plan)
 const date = (iso: string) => formatDate(iso, user.timezone)
 
@@ -130,18 +127,6 @@ const PAYMENT_STATUS = {
               : 'Thanh toán trực tuyến hiện chưa được bật.'}
           </p>
         </div>
-        {plan.sandbox && (
-          <div class="bg-muted/60 grid gap-1 rounded-lg px-4 py-3 text-xs">
-            <p class="flex items-center gap-1.5 font-medium">
-              <FlaskConical className="size-3.5" /> Môi trường thử nghiệm (VNPay sandbox)
-            </p>
-            <p class="text-muted-foreground">
-              Không trừ tiền thật. Chọn ngân hàng NCB, thẻ{' '}
-              <span class="font-mono">9704198526191432198</span>, tên NGUYEN VAN A, ngày phát hành
-              07/15, OTP <span class="font-mono">123456</span>.
-            </p>
-          </div>
-        )}
       </section>
     </div>
 
